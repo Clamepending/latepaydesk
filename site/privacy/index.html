@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy: Late Pay Desk</title>
+<meta name="description" content="What Late Pay Desk stores, where, and how to have it deleted.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/privacy/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Privacy policy: Late Pay Desk">
+<meta property="og:description" content="What Late Pay Desk stores, where, and how to have it deleted.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/privacy/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/templates/site.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="mark" href="/">Late Pay Desk</a>
+<nav><a href="/templates/">Templates</a> <a href="/#cli">Free CLI</a> <a href="/#waitlist">Waitlist</a></nav>
+</header>
+<main class="legaldoc">
+<h1>Privacy Policy</h1>
+<p><strong>Product:</strong> Late Pay Desk<br><strong>Operator:</strong> Mark Ogata, California, United States<br><strong>Contact:</strong> <a href="mailto:freshstream31@mail.grokbot.com">freshstream31@mail.grokbot.com</a><br><strong>Effective date:</strong> December 19, 2026</p>
+<p>This policy explains what information Late Pay Desk handles, where it is kept, and who can see it. In short: the current version runs on your own computer and does not send us anything.</p>
+<h2>1. What Late Pay Desk is</h2>
+<p>Late Pay Desk helps freelancers keep track of unpaid invoices, the reminders they sent, and the dates clients promised to pay. It drafts reminder emails as text. <strong>It does not send email and does not move money.</strong></p>
+<p>It comes in these forms:</p>
+<div class="tablewrap"><table><thead><tr><th>Form</th><th>Status</th><th>Where your data lives</th></tr></thead><tbody><tr><td>Free command-line tool (CLI)</td><td>Available</td><td>On your computer only</td></tr><tr><td>Local connector for Claude Desktop (a local MCP server)</td><td>Available</td><td>On your computer only</td></tr><tr><td>Website and template pages</td><td>Available</td><td>No account data; see section 4</td></tr><tr><td>Waitlist</td><td>Available</td><td>Your email address in our database on Cloudflare; see section 5</td></tr><tr><td>Opt-in usage ping (<code>share-stats</code>)</td><td>Available, off by default</td><td>Four anonymous numbers and dates, only if you send them; see section 2</td></tr><tr><td>Hosted connector (paid subscription)</td><td>Not available yet</td><td>See section 6</td></tr></tbody></table></div>
+<h2>2. The local CLI and local connector</h2>
+<p><strong>What is stored.</strong> When you import invoices or log activity, the tool saves it in a SQLite database file on your computer, in your user configuration folder (for example <code>~/.config/latepaydesk/</code> on Linux, <code>~/Library/Application Support/latepaydesk/</code> on macOS, or <code>%APPDATA%\latepaydesk\</code> on Windows, unless you choose another location). That file can contain:</p>
+<ul><li>invoice details: client name, client email address, invoice number, amount, currency, issue date, due date and status;</li><li>a log of "touches": the date, the reminder tone, the channel and any note you type;</li><li>promised payment dates, payments you record, and disputes you mark.</li></ul>
+<p><strong>The usage file.</strong> A small file called <code>usage.json</code> sits next to the database. It records the date of your first import, the number of imports, the dates you logged promise updates, and counts of payments and disputes you logged. It contains no client names, amounts or email addresses. You can view it with the <code>usage</code> command and delete it at any time. The software never sends this file.</p>
+<p><strong>What we receive.</strong> By default, nothing. The local tool has no account, no analytics, no telemetry and no crash reporting, and it does not contact our servers on its own. We cannot see, recover or delete your local data for you.</p>
+<p><strong>Opt-in usage ping (off by default).</strong> The only way anything leaves your computer through Late Pay Desk is the <code>latepaydesk share-stats</code> command, and only when you run it yourself. It first prints the exact data it would send and asks you to type <code>yes</code>. If you answer anything else, nothing is sent and nothing is saved. If you agree, it sends one HTTPS request to <code><a href="https://latepaydesk.vibe-research.net/api/ping">https://latepaydesk.vibe-research.net/api/ping</a></code> containing exactly these four fields:</p>
+<div class="tablewrap"><table><thead><tr><th>Field</th><th>Example</th><th>What it is</th></tr></thead><tbody><tr><td><code>install_id</code></td><td><code>3f9c...</code> (32 hex characters)</td><td>A random id created the first time you agree, stored in your <code>usage.json</code>. It is not derived from your name, email, computer or IP address.</td></tr><tr><td><code>days_since_first_import</code></td><td><code>17</code></td><td>Whole days between your first import and today.</td></tr><tr><td><code>promise_updates</code></td><td><code>4</code></td><td>How many promise-to-pay updates you have logged.</td></tr><tr><td><code>last_promise_dates</code></td><td><code>["2026-12-09", "2026-12-12", "2026-12-15"]</code></td><td>The dates you logged your last 3 promise updates (not the promised payment dates, and not which invoice).</td></tr></tbody></table></div>
+<p>It never sends client names, email addresses, amounts, currencies, invoice numbers, notes or file paths. Our server rejects any request that contains any other field. We store the four fields and the time we received them, and use them only to measure whether people are still using the tool a week after they start (specifically, whether a promise update was logged 7 or more days after the first import). As with any web request, our host sees your IP address to deliver the request; our code does not store it (see section 4). <code>latepaydesk share-stats --dry-run</code> shows what would be sent without sending anything. To have your pings deleted, send us your <code>install_id</code> (shown by <code>latepaydesk usage</code>).</p>
+<p><strong>Using it with Claude or another AI assistant.</strong> If you connect the local tool to Claude Desktop or another assistant, the assistant reads the tool's output (for example your overdue list or a draft email) when you ask it to. That data is then handled by the assistant's provider (for Claude, Anthropic) under that provider's own terms and privacy policy, not this one. We do not receive it.</p>
+<p><strong>Downloading the tool.</strong> If you download the tool from GitHub (and PyPI, if we publish there), that service may log your download under its own privacy policy.</p>
+<h2>3. Your clients' information</h2>
+<p>The invoices you track contain information about your clients (names, email addresses, amounts owed). You decide what goes in, and you are responsible for having a lawful reason to keep and use it, as you would in a spreadsheet. For the local tool, that information never leaves your computer through Late Pay Desk.</p>
+<p>If we launch a hosted version, this policy will be updated before it opens to describe how your clients' information is handled there.</p>
+<h2>4. The website</h2>
+<p>The site is static pages and a small API served by Cloudflare Workers, on <code>latepaydesk.vibe-research.net</code>. Cloudflare, as the host, processes standard request data (IP address, browser type, the page requested, time) to deliver pages and protect the service, under its own privacy policy.</p>
+<p>Our own code never stores your IP address. To stop abuse of the waitlist and ping forms, it stores a one-way salted SHA-256 hash of the IP address with a counter for the current 10 to 60 minute window. Old windows are deleted automatically.</p>
+<p>The site sets no cookies and runs no analytics. If that ever changes, this section will be updated first.</p>
+<h2>5. The waitlist</h2>
+<p>If you join the waitlist, we store:</p>
+<ul><li><strong>your email address</strong>;</li><li><strong>your answer to "How do you invoice today?"</strong>, if you give one;</li><li><strong>the page you signed up from</strong> (for example <code>/templates/</code>);</li><li><strong>the date and time</strong> you signed up.</li></ul>
+<p>We use it to send you one note when the hosted version and its trial open, as promised on the sign-up form, and to count signups. We do not sell it or share it for anyone else's marketing.</p>
+<ul><li>Stored with: Cloudflare (D1 database), on our account.</li><li>Kept until: you unsubscribe or ask us to delete it, or 12 months after the hosted version launches, whichever comes first.</li><li>Unsubscribe or delete: write to <a href="mailto:freshstream31@mail.grokbot.com">freshstream31@mail.grokbot.com</a> (or reply to the launch email once it is sent).</li></ul>
+<h2>6. Future hosted version and billing</h2>
+<p>A hosted version and paid plans do not exist yet. Nothing in this policy covers them. Before either opens, we will update this policy to say exactly what is stored, with which providers, and for how long, and we will tell waitlist members by email.</p>
+<h2>7. Who we share information with</h2>
+<p>We share information only with service providers that help us run the service, and only as needed:</p>
+<div class="tablewrap"><table><thead><tr><th>Provider</th><th>Purpose</th><th>Status</th></tr></thead><tbody><tr><td>Cloudflare</td><td>Website hosting, waitlist and opt-in ping storage</td><td>Live</td></tr></tbody></table></div>
+<p>We may also disclose information if the law requires it, or to protect our rights or the safety of others. If the business is sold or transferred, information would move with it under this policy.</p>
+<p>We do not sell personal information.</p>
+<h2>8. How long we keep it</h2>
+<ul><li><strong>Local tool:</strong> as long as you keep the files. Deleting the database file and <code>usage.json</code> removes everything. (<code>latepaydesk where</code> shows the location.)</li><li><strong>Waitlist:</strong> see section 5.</li><li><strong>Opt-in pings:</strong> 12 months after they are received, or sooner if you ask.</li></ul>
+<h2>9. Security</h2>
+<p>The local tool's security depends on your computer: anyone with access to your user account can read the database file. The website and API use encrypted connections (HTTPS), and access to the waitlist database is limited to the operator. No system is perfectly secure; we will tell affected users about a breach as the law requires.</p>
+<h2>10. Your rights</h2>
+<p>Depending on where you live, you may have the right to access, correct, delete or export your personal information, or to object to how it is used. Write to <a href="mailto:freshstream31@mail.grokbot.com">freshstream31@mail.grokbot.com</a>; we will reply within 30 days. For local data, you can do all of this yourself because the files are yours.</p>
+<p>California residents have rights under the California Consumer Privacy Act (as amended), including the right to know what personal information we hold, to delete it, and to correct it, and the right not to be discriminated against for using these rights. We do not sell or share personal information for cross-context behavioral advertising. If you are in the EU or UK, we rely on your consent (waitlist and opt-in pings) as the legal basis for processing, and you can withdraw it at any time by writing to us.</p>
+<h2>11. International transfers</h2>
+<p>Our providers may process data in countries other than yours, including the United States, where the operator is based.</p>
+<h2>12. Children</h2>
+<p>Late Pay Desk is a business tool and is not meant for anyone under 16. We do not knowingly collect their information.</p>
+<h2>13. Changes</h2>
+<p>If we change this policy, we will update the date at the top and, for material changes affecting the waitlist, tell waitlist members by email before they take effect.</p>
+<h2>14. Contact</h2>
+<p>Mark Ogata, California, United States<br><a href="mailto:freshstream31@mail.grokbot.com">freshstream31@mail.grokbot.com</a></p>
+</main>
+<footer>
+<p>Late Pay Desk. <a href="/">Home</a> · <a href="/templates/">Templates</a></p>
+<!-- Generated by landing/build.py from docs/PRIVACY.md. Edit that, not this file. -->
+</footer>
+</div>
+</body>
+</html>
