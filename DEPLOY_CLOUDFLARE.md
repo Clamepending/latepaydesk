@@ -8,7 +8,15 @@ The site and the API run as **one Cloudflare Worker with static assets**, plus o
 
 **Why a Worker with assets and not Pages with Functions:** Cloudflare now recommends Workers with static assets for new projects. It is one `wrangler deploy` with one config file, D1 and secrets bind the same way, and the custom domain is a single `routes` entry. Pages Functions would also work, but it splits config between the Pages project and the Functions directory for no gain here.
 
-Everything below runs from the `worker/` folder. You need Node 22.5 or newer and a Cloudflare account with access to the `vibe-research.net` zone. `npx wrangler` downloads wrangler on first use; nothing is installed globally.
+## Current production state (Dec 19, 2026)
+
+- Live: https://latepaydesk.vibe-research.net (custom domain, bound directly; `vibe-research.net` is a zone on the same account, so no manual DNS record was needed). A `latepaydesk.<account-subdomain>.workers.dev` fallback URL is also enabled (`wrangler deploy` prints it)
+- Worker `latepaydesk`, D1 database `latepaydesk-waitlist` (id in `worker/wrangler.toml`), secrets `ADMIN_TOKEN` and `IP_SALT` set. The secret values are not in this repo; whoever deployed holds them.
+- Smoke-tested, then all test rows deleted: signups, pings and rate_limits all at 0.
+
+To redeploy after changing the site or Worker, only step 4 is needed. The steps below are the full setup, for a fresh account or a rebuild.
+
+Everything below runs from the `worker/` folder. You need Node 22.5 or newer and a Cloudflare account with access to the `vibe-research.net` zone. `npx wrangler` downloads wrangler on first use; nothing is installed globally. If wrangler fails with a permission error on `/node_modules/.cache`, run `mkdir -p node_modules` inside `worker/` first so its cache stays in the project.
 
 ## 1. Log in
 
@@ -24,7 +32,7 @@ npx wrangler whoami
 npx wrangler d1 create latepaydesk-waitlist
 ```
 
-Copy the `database_id` it prints into `wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`. Then:
+Copy the `database_id` it prints into `wrangler.toml` (`[[d1_databases]]`, replacing the current id, which belongs to the production database). Then:
 
 ```bash
 npx wrangler d1 execute latepaydesk-waitlist --remote --file=schema.sql
@@ -63,7 +71,7 @@ While testing on the workers.dev URL from a browser, add it to `EXTRA_ORIGINS` i
 
 ## 5. Attach latepaydesk.vibe-research.net
 
-**If `vibe-research.net` is a zone on the same Cloudflare account** (the normal case): add this to `wrangler.toml` and deploy again. Wrangler creates the DNS record and the certificate.
+`wrangler.toml` already contains:
 
 ```toml
 routes = [
@@ -71,16 +79,15 @@ routes = [
 ]
 ```
 
-```bash
-npx wrangler deploy
-```
+If `vibe-research.net` is a zone on the same Cloudflare account (it is, for the production account), `npx wrangler deploy` creates the DNS record and certificate itself. Nothing else to do. Dashboard equivalent: Workers and Pages, `latepaydesk`, Settings, Domains and Routes, Add, Custom domain.
 
-Or in the dashboard: Workers and Pages, `latepaydesk`, Settings, Domains and Routes, Add, Custom domain, `latepaydesk.vibe-research.net`.
+If you deploy to an account that does NOT hold the zone, remove the `routes` block first (or the deploy fails), then either add the zone to that account, or in the account that holds the zone create a proxied DNS record and route there:
 
-**If the zone is on a different Cloudflare account or another DNS provider:** a Worker custom domain needs the zone on the same account. Use one of these:
+| Type | Name | Target | Proxy |
+|---|---|---|---|
+| CNAME | `latepaydesk` | `latepaydesk.<your-subdomain>.workers.dev` | Proxied (orange cloud) |
 
-- Move or add the zone to this account, then follow the step above.
-- Or, in the account that owns the zone, add a proxied CNAME and a route. In the zone's DNS: `CNAME`, name `latepaydesk`, target `latepaydesk.<your-subdomain>.workers.dev`, **Proxied (orange cloud)**. This only works if the Worker is in the same account as the zone (as a route `latepaydesk.vibe-research.net/*`). Cross-account CNAMEs to workers.dev are not served by Cloudflare.
+Note that Cloudflare only routes a proxied hostname to a Worker in the same account as the zone, so this CNAME is a fallback for a same-account Worker without custom-domain permissions, not a way to point at a Worker in another account.
 
 Give the certificate a minute or two, then:
 
@@ -95,7 +102,7 @@ SITE=https://latepaydesk.vibe-research.net
 ADMIN_TOKEN=...   # the value from step 3
 
 # Pages load
-for p in / /templates/ /templates/payment-reminder-email-templates.html /sitemap.xml /robots.txt; do
+for p in / /templates/ /templates/payment-reminder-email-templates /sitemap.xml /robots.txt; do
   printf "%s " "$p"; curl -s -o /dev/null -w "%{http_code}\n" "$SITE$p"; done
 
 # A signup works (expect {"ok":true,"duplicate":false})
@@ -170,7 +177,7 @@ Keep that file private and out of git.
 | D1 rows read | 5 million per day | `/api/count` scans `signups`; fine to tens of thousands of rows. |
 | D1 rows written | 100,000 per day | About 2 writes per signup or ping. |
 | D1 storage | 5 GB total | A signup row is well under 1 KB. |
-| Static assets | 20,000 files, 25 MiB each | The site is 11 files. |
+| Static assets | 20,000 files, 25 MiB each | The site is 11 files. Pages are served at extensionless URLs (`/templates/<slug>`); `.html` URLs redirect there. |
 | Custom domains | Included | No paid add-on needed. |
 
 If a daily limit is hit, API calls fail with an error until the next UTC day; the static site keeps working. No plan upgrade is needed for a waitlist at this scale. Do not enable Workers Paid or any add-on without approval.

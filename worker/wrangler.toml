@@ -4,6 +4,9 @@ name = "latepaydesk"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+routes = [
+  { pattern = "latepaydesk.vibe-research.net", custom_domain = true }
+]
 
 [assets]
 directory = "../site"
@@ -20,7 +23,7 @@ EXTRA_ORIGINS = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "latepaydesk-waitlist"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "07c04525-25d5-47b8-ab78-2d93cea1c058"
 
 # Secrets (never in this file). Set with:
 #   npx wrangler secret put ADMIN_TOKEN
