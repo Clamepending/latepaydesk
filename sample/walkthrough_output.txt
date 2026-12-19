@@ -1,0 +1,167 @@
+
+$ latepaydesk import sample/invoices.csv
+Imported: 10 new, 0 updated, 0 skipped.
+
+You are owed €1,200.00 + £600.00 + $14,200.00 across 9 open invoice(s). €1,200.00 + $13,900.00 of it is overdue (7 invoice(s)).
+Next: latepaydesk next
+
+$ latepaydesk aging
+Aging as of 2026-12-18 (outstanding balance by days past due date)
+
+Client                        current       1-30  31-60  61-90  90+      Total
+----------------------------  -------  ---------  -----  -----  ---  ---------
+Fjordlight Films (fictional)        -  €1,200.00      -      -    -  €1,200.00
+TOTAL EUR                           -  €1,200.00      -      -    -  €1,200.00
+
+Client                         current  1-30  31-60  61-90  90+    Total
+-----------------------------  -------  ----  -----  -----  ---  -------
+Gloomy Gus Bakery (fictional)  £600.00     -      -      -    -  £600.00
+TOTAL GBP                      £600.00     -      -      -    -  £600.00
+
+Client                                     current       1-30      31-60      61-90        90+       Total
+-----------------------------------------  -------  ---------  ---------  ---------  ---------  ----------
+Tiny Rocket Toys (fictional)               $300.00  $4,200.00          -          -          -   $4,500.00
+Moonbeam Kombucha Co (fictional)                 -    $950.00          -          -  $2,400.00   $3,350.00
+Pemberton & Gloom Architects (fictional)         -          -  $3,000.00          -          -   $3,000.00
+Acme Llama Rentals (fictional)                   -          -  $1,850.00          -          -   $1,850.00
+Bramble & Thistle Bookbinders (fictional)        -          -          -  $1,500.00          -   $1,500.00
+TOTAL USD                                  $300.00  $5,150.00  $4,850.00  $1,500.00  $2,400.00  $14,200.00
+
+You are owed €1,200.00 + £600.00 + $14,200.00 across 9 open invoice(s). €1,200.00 + $13,900.00 of it is overdue (7 invoice(s)).
+
+$ latepaydesk log INV-1003 --sent friendly --date 2026-11-20
+Logged friendly reminder for INV-1003 on 2026-11-20.
+
+$ latepaydesk log INV-1003 --promise 2026-12-10 --note Client\ said:\ paying\ on\ the\ 10th --date 2026-11-25
+Promise to pay by 2026-12-10 recorded. INV-1003 is snoozed until then and comes back on 2026-12-11 if still unpaid.
+
+$ latepaydesk log INV-1010 --sent friendly --date 2026-10-15
+Logged friendly reminder for INV-1010 on 2026-10-15.
+
+$ latepaydesk log INV-1010 --sent firm --date 2026-11-01
+Logged firm reminder for INV-1010 on 2026-11-01.
+
+$ latepaydesk pay INV-1002 1000 --date 2026-12-14 --note bank\ transfer\,\ rest\ next\ month
+Recorded $1,000.00 on INV-1002. $2,000.00 of $3,000.00 still owed.
+
+$ latepaydesk dispute INV-1004 --note Says\ the\ second\ batch\ of\ renders\ was\ out\ of\ scope
+INV-1004 marked disputed. The ladder is paused until you reopen it.
+
+$ latepaydesk next
+Chase today (2026-12-18):
+1. INV-1003  Acme Llama Rentals (fictional)  $1,850.00  -> send FINAL reminder
+   why: 34 days overdue; 1 reminder(s) already sent (last: friendly on 2026-11-20); promised to pay by 2026-12-10 and has not
+   draft: latepaydesk draft INV-1003
+2. INV-1010  Bramble & Thistle Bookbinders (fictional)  $1,500.00  -> send FINAL reminder
+   why: 78 days overdue; 2 reminder(s) already sent (last: firm on 2026-11-01)
+   draft: latepaydesk draft INV-1010
+3. INV-1001  Moonbeam Kombucha Co (fictional)  $2,400.00  -> send FIRM reminder
+   why: 109 days overdue; no reminders sent yet; capped at firm because final needs an earlier reminder first
+   draft: latepaydesk draft INV-1001
+4. INV-1006  Fjordlight Films (fictional)  €1,200.00  -> send FRIENDLY reminder
+   why: 20 days overdue; no reminders sent yet
+   draft: latepaydesk draft INV-1006
+5. INV-1005  Moonbeam Kombucha Co (fictional)  $950.00  -> send FRIENDLY reminder
+   why: 17 days overdue; no reminders sent yet
+   draft: latepaydesk draft INV-1005
+
+On hold (not chasing on purpose):
+- INV-1002  Pemberton & Gloom Architects (fictional)  $2,000.00: part payment received 2026-12-14; give it until 2026-12-21
+- INV-1004  Tiny Rocket Toys (fictional)  $4,200.00: disputed: ladder paused until you resolve it
+
+$ latepaydesk draft INV-1003 --sign Sam\ Freelancer
+Tone: final (34 days overdue; 1 reminder(s) already sent (last: friendly on 2026-11-20); promised to pay by 2026-12-10 and has not)
+============================================================
+To: billing@acmellama.example.com
+Subject: Final notice: invoice INV-1003 ($1,850.00), 34 days overdue
+
+Hi,
+
+This is my final reminder about invoice INV-1003 for $1,850.00, due on November 14, 2026 and now 34 days overdue. I have followed up 1 time so far. I last wrote about it on November 20, 2026.
+
+When we last spoke you expected payment by December 10, 2026, but I haven't received it yet.
+
+Please arrange payment by December 25, 2026. If I don't hear from you by then, I will pause any further work and look at other ways to recover the balance.
+
+If something is holding this up, reply and we can agree a payment plan.
+
+Regards,
+Sam Freelancer
+============================================================
+Late Pay Desk never sends email. Paste this into your own email.
+After you send it, run: latepaydesk log INV-1003 --sent final
+
+$ latepaydesk draft INV-1002 --sign Sam\ Freelancer
+Tone: firm (48 days overdue; no reminders sent yet; capped at firm because final needs an earlier reminder first)
+============================================================
+To: pay@pemberton-gloom.example.com
+Subject: Invoice INV-1002 ($2,000.00) is 48 days overdue
+
+Hi,
+
+Thank you for the $1,000.00 received on December 14, 2026. I'm following up on the remaining balance of $2,000.00 on invoice INV-1002 ($3,000.00 total), which was due on October 31, 2026 and is now 48 days overdue.
+
+Could you confirm by December 23, 2026 when payment will be made? If there is a problem with the invoice, let me know and we can sort it out.
+
+Thank you,
+Sam Freelancer
+============================================================
+Late Pay Desk never sends email. Paste this into your own email.
+After you send it, run: latepaydesk log INV-1002 --sent firm
+
+$ latepaydesk draft INV-1004
+error: INV-1004 is disputed, so the reminder ladder is paused. Resolve the dispute, then reopen it with: log --reopen
+
+$ latepaydesk log INV-1003 --sent final --note Sent\ from\ Gmail
+Logged final reminder for INV-1003 on 2026-12-18.
+
+$ latepaydesk log INV-1005 --promise 2026-12-23 --note Phone\ call:\ paying\ before\ Christmas
+Promise to pay by 2026-12-23 recorded. INV-1005 is snoozed until then and comes back on 2026-12-24 if still unpaid.
+
+$ latepaydesk history INV-1003
+2026-11-20  reminder  friendly  via email
+2026-11-25  promise  promise 2026-12-10  "Client said: paying on the 10th"
+2026-12-18  reminder  final  via email  "Sent from Gmail"
+
+$ latepaydesk digest
+MONEY OWED: week of December 14, 2026 (as of Fri December 18, 2026)
+
+You are owed €1,200.00 + £600.00 + $9,000.00 across 8 open invoice(s). €1,200.00 + $8,700.00 of it is overdue (6 invoice(s)). Another $4,200.00 is disputed (1 invoice(s)) and paused.
+  EUR: current: €0.00 | 1-30: €1,200.00 | 31-60: €0.00 | 61-90: €0.00 | 90+: €0.00
+  GBP: current: £600.00 | 1-30: £0.00 | 31-60: £0.00 | 61-90: £0.00 | 90+: £0.00
+  USD: current: $300.00 | 1-30: $950.00 | 31-60: $3,850.00 | 61-90: $1,500.00 | 90+: $2,400.00
+
+Promises due in the next 7 days:
+  - INV-1005 Moonbeam Kombucha Co (fictional) $950.00 by 2026-12-23
+
+Missed promises:
+  - INV-1003 Acme Llama Rentals (fictional) $1,850.00 promised 2026-12-10
+
+Chase today (top 3):
+  - INV-1010 Bramble & Thistle Bookbinders (fictional) $1,500.00: final (78 days overdue; 2 reminder(s) already sent (last: firm on 2026-11-01))
+  - INV-1001 Moonbeam Kombucha Co (fictional) $2,400.00: firm (109 days overdue; no reminders sent yet; capped at firm because final needs an earlier reminder first)
+  - INV-1006 Fjordlight Films (fictional) €1,200.00: friendly (20 days overdue; no reminders sent yet)
+
+Coming due in the next 7 days:
+  - INV-1009 Tiny Rocket Toys (fictional) $300.00 due 2026-12-20
+
+Disputed (frozen, not chased, not in the totals above):
+  - INV-1004 Tiny Rocket Toys (fictional) $4,200.00: Says the second batch of renders was out of scope
+
+Money received in the last 7 days:
+  - INV-1002 Pemberton & Gloom Architects (fictional) $1,000.00 on 2026-12-14
+
+$ latepaydesk usage
+File: $LATEPAYDESK_HOME/usage.json
+{
+  "_note": "Local only. Late Pay Desk never sends this file. The only thing that can leave your computer is the small anonymous summary shown by 'latepaydesk share-stats', and only after you type yes. Delete this file any time.",
+  "first_import": "2026-12-18",
+  "imports": 1,
+  "promise_updates": [
+    "2026-12-18",
+    "2026-12-18"
+  ],
+  "payments_logged": 1,
+  "disputes_logged": 1
+}
+Promise logged 7+ days after first import: not yet

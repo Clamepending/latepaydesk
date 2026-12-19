@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# Local data (never commit real invoices)
+*.sqlite3
+usage.json
+
+# Worker
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
+.dev.vars
+.env
+*.secret
+secrets*.txt
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

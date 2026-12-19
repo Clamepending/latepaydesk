@@ -1,0 +1,11 @@
+client,email,invoice_no,amount,currency,issued,due,status
+Moonbeam Kombucha Co (fictional),accounts@moonbeam.example.com,INV-1001,"2,400.00",USD,2026-08-01,2026-08-31,open
+Pemberton & Gloom Architects (fictional),pay@pemberton-gloom.example.com,INV-1002,3000,USD,2026-10-01,2026-10-31,open
+Acme Llama Rentals (fictional),billing@acmellama.example.com,INV-1003,1850,USD,2026-10-15,2026-11-14,open
+Tiny Rocket Toys (fictional),ap@tinyrocket.example.com,INV-1004,4200,USD,2026-11-01,2026-11-30,open
+Moonbeam Kombucha Co (fictional),accounts@moonbeam.example.com,INV-1005,950,USD,2026-11-01,2026-12-01,open
+Fjordlight Films (fictional),finance@fjordlight.example.com,INV-1006,"1.200,00",EUR,2026-10-29,2026-11-28,open
+Gloomy Gus Bakery (fictional),gus@gloomygus.example.com,INV-1007,£600,GBP,2026-12-01,2026-12-31,open
+Acme Llama Rentals (fictional),billing@acmellama.example.com,INV-1008,700,USD,2026-09-01,2026-10-01,paid
+Tiny Rocket Toys (fictional),ap@tinyrocket.example.com,INV-1009,300,USD,2026-11-20,2026-12-20,open
+Bramble & Thistle Bookbinders (fictional),hello@bramblethistle.example.com,INV-1010,1500,USD,2026-09-01,2026-10-01,open

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Late Pay Desk: follow-up memory for unpaid invoices</title>
+<meta name="description" content="For freelancers who invoice without QuickBooks or Xero. Track who owes you, what they promised, and which reminder to send next. Your data stays on your computer. It never sends email.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Late Pay Desk: follow-up memory for unpaid invoices">
+<meta property="og:description" content="Track who owes you, what they promised, and which reminder to send next. Local only. Never sends email.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/">
+<meta name="twitter:card" content="summary">
+<style>
+  /* Palette: a duplicate invoice book. Pale ledger paper, ballpoint ink,
+     carbon-copy blue, the yellow second sheet, and a rubber-stamp red. */
+  :root {
+    --paper: #eef3f1;
+    --ink: #1e2a4a;
+    --ink-soft: #4a5676;
+    --carbon: #3b4fa0;
+    --yellow: #f6edb5;
+    --stamp: #b3245b;
+    --rule: #a9c3bc;
+    --white: #fbfdfc;
+    --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Zilla Slab", "DejaVu Serif", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 31px, rgba(169,195,188,.35) 31px 32px),
+      var(--paper);
+    color: var(--ink);
+    font: 17px/1.6 var(--sans);
+  }
+  a { color: var(--carbon); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--stamp); outline-offset: 3px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+  .measure { max-width: 64ch; }
+
+  header.top { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 0 0; gap: 16px; }
+  .mark { font: 700 20px/1 var(--slab); letter-spacing: -.01em; }
+  .mark small { font: 400 14px var(--sans); color: var(--ink-soft); margin-left: 6px; }
+  header.top a { font-size: 15px; }
+  .topnav { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: flex-end; }
+  ul.tpl-links { margin: 18px 0 0; padding-left: 20px; columns: 2 280px; column-gap: 40px; }
+  ul.tpl-links li { margin-bottom: 8px; break-inside: avoid; }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 56px 0 72px; }
+  h1 {
+    font: 700 clamp(38px, 6vw, 64px)/1.02 var(--slab);
+    letter-spacing: -.02em; margin: 0 0 22px;
+  }
+  .lede { font-size: 19px; color: var(--ink-soft); margin: 0 0 28px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+  .btn {
+    display: inline-block; background: var(--ink); color: var(--white); text-decoration: none;
+    font: 600 17px/1 var(--sans); padding: 15px 22px; border-radius: 3px; border: 0; cursor: pointer;
+  }
+  .btn:hover { background: var(--carbon); }
+  .quiet { color: var(--ink-soft); font-size: 15px; }
+
+  /* The slip: the memorable element */
+  .slip {
+    position: relative; background: var(--yellow); padding: 22px 22px 10px;
+    border-radius: 2px; box-shadow: 0 1px 0 var(--rule), 6px 8px 0 -2px rgba(59,79,160,.18);
+    transform: rotate(-1deg);
+  }
+  .slip::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 10px;
+    background: radial-gradient(circle at 6px 10px, var(--paper) 5px, transparent 5.5px) 0 0/18px 10px repeat-x;
+  }
+  .slip h2 { font: 700 15px/1.2 var(--slab); margin: 0 0 4px; }
+  .slip .sub { font-size: 13px; color: var(--ink-soft); margin: 0 0 12px; }
+  .line { position: relative; border-top: 1px solid rgba(30,42,74,.22); padding: 14px 0 16px; }
+  .line .who { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+  .line .amt { font-variant-numeric: tabular-nums; }
+  .line p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-soft); max-width: 34ch; }
+  .stamp {
+    position: absolute; right: 2px; bottom: 10px;
+    font: 700 13px/1 var(--slab); letter-spacing: .08em; text-transform: uppercase;
+    color: var(--stamp); border: 2.5px solid var(--stamp); border-radius: 4px; padding: 6px 8px;
+    transform: rotate(-7deg); opacity: .88; mix-blend-mode: multiply;
+  }
+  .line:nth-child(4) .stamp { transform: rotate(5deg); }
+  .line:nth-child(5) .stamp { transform: rotate(-3deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .stamp { animation: thump .38s cubic-bezier(.2,1.6,.4,1) both; }
+    .line:nth-child(3) .stamp { animation-delay: .45s; }
+    .line:nth-child(4) .stamp { animation-delay: .75s; }
+    .line:nth-child(5) .stamp { animation-delay: 1.05s; }
+    @keyframes thump { from { opacity: 0; scale: 1.6; } to { opacity: .88; scale: 1; } }
+  }
+
+  section { padding: 64px 0; border-top: 2px solid var(--ink); }
+  h2.h { font: 700 clamp(28px, 3.6vw, 38px)/1.1 var(--slab); letter-spacing: -.01em; margin: 0 0 18px; }
+  p { margin: 0 0 14px; }
+
+  /* Problem */
+  .problem { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .problem ul { margin: 0; padding-left: 20px; }
+  .problem li { margin-bottom: 8px; }
+
+  /* Steps: a real sequence, so numbered */
+  ol.steps { list-style: none; counter-reset: s; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  ol.steps li { counter-increment: s; border-left: 3px solid var(--carbon); padding-left: 16px; }
+  ol.steps li::before { content: counter(s); display: block; font: 700 40px/1 var(--slab); color: var(--carbon); margin-bottom: 8px; }
+  ol.steps h3 { font: 700 19px/1.25 var(--slab); margin: 0 0 6px; }
+  ol.steps p { font-size: 16px; color: var(--ink-soft); }
+
+  pre.term {
+    background: var(--ink); color: #e7ecf7; font: 13.5px/1.55 var(--mono);
+    padding: 18px 20px; border-radius: 3px; overflow-x: auto; margin: 28px 0 0;
+  }
+  pre.term .c { color: #9fb0d8; }
+  pre.term .hl { color: #ffd6e5; }
+
+  /* CLI hook */
+  .cli { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .cli pre.term { margin-top: 0; }
+
+  /* Pricing */
+  .price { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: start; }
+  .tag {
+    background: var(--white); border: 2px solid var(--ink); padding: 24px 28px; min-width: 260px;
+  }
+  .tag .big { font: 700 56px/1 var(--slab); }
+  .tag .big span { font: 400 18px var(--sans); color: var(--ink-soft); }
+  .tag .alt { margin: 8px 0 16px; }
+  .tag ul { margin: 0; padding-left: 18px; font-size: 15.5px; }
+  .plain { background: var(--white); border-left: 4px solid var(--stamp); padding: 12px 16px; }
+
+  /* FAQ */
+  details { border-bottom: 1px solid var(--rule); padding: 14px 0; }
+  summary { cursor: pointer; font: 700 18px/1.35 var(--slab); list-style-position: outside; }
+  details p { margin: 10px 0 0; color: var(--ink-soft); }
+
+  /* Waitlist */
+  form.wait { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  form.wait label { flex-basis: 100%; font-weight: 600; }
+  form.wait .opt { flex-basis: 100%; font-weight: 600; margin-top: 6px; }
+  form.wait .opt span { font-weight: 400; color: var(--ink-soft); }
+  form.wait select { flex-basis: 100%; font: 16px var(--sans); padding: 11px 12px; border: 2px solid var(--ink);
+    border-radius: 3px; background: var(--white); color: var(--ink); }
+  form.wait .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  form.wait button[disabled] { opacity: .6; cursor: wait; }
+  #wait-status.ok { color: var(--carbon); }
+  form.wait input[type=email] {
+    flex: 1 1 260px; font: 17px var(--sans); padding: 13px 14px; border: 2px solid var(--ink);
+    border-radius: 3px; background: var(--white); color: var(--ink);
+  }
+  .formnote { font-size: 14px; color: var(--ink-soft); margin-top: 10px; }
+  #wait-status { margin-top: 12px; font-weight: 600; color: var(--stamp); }
+
+  footer { padding: 40px 0 60px; font-size: 14px; color: var(--ink-soft); border-top: 2px solid var(--ink); }
+
+  @media (max-width: 820px) {
+    .hero, .problem, .cli, .price { grid-template-columns: 1fr; gap: 32px; }
+    .hero { padding: 32px 0 56px; }
+    .slip { transform: none; }
+    .line p { max-width: none; }
+    .stamp { position: static; display: inline-block; margin-top: 10px; }
+    ol.steps { grid-template-columns: 1fr; }
+    section { padding: 48px 0; }
+    .tag { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark">Late Pay Desk</div>
+    <nav class="topnav"><a href="templates/index.html">Free email templates</a> <a href="#waitlist">Join the waitlist</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Ask Claude who owes you money.</h1>
+      <p class="lede measure">Late Pay Desk remembers every unpaid invoice, every reminder you sent, and every "I'll pay Friday." Each morning it tells you who to chase and drafts the right email. Built for freelancers who invoice from Word, PDF, Google Docs or payment links, without QuickBooks or Xero.</p>
+      <div class="cta-row">
+        <a class="btn" href="#waitlist">Join the waitlist</a>
+        <a href="#cli">Or try the free CLI</a>
+      </div>
+    </div>
+
+    <div class="slip" role="img" aria-label="Example chase list with three cases: a missed promise to pay, a part payment, and a disputed invoice">
+      <h2>Today's chase list</h2>
+      <p class="sub">Example with made-up clients</p>
+      <div class="line">
+        <div class="who"><span>Acme Llama Rentals</span><span class="amt">$1,850.00</span></div>
+        <p>Promised to pay by Dec 10. Nothing arrived. Send the final reminder and mention the promise.</p>
+        <span class="stamp">Promise missed</span>
+      </div>
+      <div class="line">
+        <div class="who"><span>Pemberton &amp; Gloom</span><span class="amt">$2,000.00</span></div>
+        <p>Paid $1,000 of $3,000. The next reminder thanks them and asks only for the balance.</p>
+        <span class="stamp">Part paid</span>
+      </div>
+      <div class="line">
+        <div class="who"><span>Tiny Rocket Toys</span><span class="amt">$4,200.00</span></div>
+        <p>Questioned the scope. Frozen: no reminders until you reopen it, and kept out of your totals.</p>
+        <span class="stamp">Disputed</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section aria-labelledby="problem">
+    <div class="problem">
+      <div>
+        <h2 class="h" id="problem">Chasing money is a memory problem.</h2>
+        <p class="measure">The invoice went out weeks ago. Did you already nudge them? Was it friendly or firm? Didn't they say "end of the month"? Most freelancers keep this in their head, a sticky note, or a spreadsheet they stop updating.</p>
+      </div>
+      <div>
+        <p>Accounting tools handle this if you live inside them. If you don't, you get:</p>
+        <ul>
+          <li>reminders that go out too soft, too harsh, or not at all</li>
+          <li>promises to pay that quietly slip past</li>
+          <li>part payments that make the next email awkward</li>
+          <li>a vague feeling that you are owed "a lot," and no number</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 class="h" id="how">How it works</h2>
+    <p class="measure">Same three clients as above. Here is what you do, and what you see.</p>
+    <ol class="steps">
+      <li>
+        <h3>Import your invoices</h3>
+        <p>A plain CSV: client, email, invoice number, amount, currency, issue and due dates. Or paste a few rows to Claude.</p>
+      </li>
+      <li>
+        <h3>Log what happens</h3>
+        <p>"They promised the 10th." "$1,000 came in." "They're disputing it." One line each, from the terminal or by telling Claude.</p>
+      </li>
+      <li>
+        <h3>Ask who to chase</h3>
+        <p>You get a ranked list with reasons and a draft at the right tone: friendly, firm, or final. You send it from your own email.</p>
+      </li>
+    </ol>
+<pre class="term" aria-label="Example terminal session"><span class="c">$ latepaydesk log INV-1003 --promise 2026-12-10 --note "Paying on the 10th"</span>
+<span class="c">$ latepaydesk pay INV-1002 1000</span>
+<span class="c">$ latepaydesk dispute INV-1004 --note "Says the renders were out of scope"</span>
+<span class="c">$ latepaydesk next</span>
+Chase today (2026-12-18):
+1. INV-1003  Acme Llama Rentals  $1,850.00  -> send <span class="hl">FINAL</span> reminder
+   why: 34 days overdue; 1 reminder already sent; <span class="hl">promised to pay by 2026-12-10 and has not</span>
+...
+On hold (not chasing on purpose):
+- INV-1002  Pemberton &amp; Gloom  <span class="hl">$2,000.00</span>: part payment received 2026-12-14
+- INV-1004  Tiny Rocket Toys  $4,200.00: <span class="hl">disputed: ladder paused</span></pre>
+  </section>
+
+  <section id="cli" aria-labelledby="cli-h">
+    <div class="cli">
+      <div>
+        <h2 class="h" id="cli-h">Start with the free CLI.</h2>
+        <p class="measure">The command line version is free and runs entirely on your computer. Import a CSV and your first "money owed" number prints right after. It also works as a local connector for Claude Desktop, so you can just ask.</p>
+        <p class="measure">Install it with <a href="https://docs.astral.sh/uv/">uv</a>, straight from GitHub:</p>
+<pre class="term" aria-label="Install command">uv tool install git+https://github.com/Clamepending/latepaydesk</pre>
+        <p class="measure"><a class="btn" href="https://github.com/Clamepending/latepaydesk">Get the free CLI on GitHub</a></p>
+        <p class="quiet">Open source (MIT). Your data stays on your machine. The README has the 5-minute quickstart and the Claude Desktop setup.</p>
+      </div>
+<pre class="term" aria-label="CLI commands"><span class="c"># see what you're owed, by age</span>
+latepaydesk import invoices.csv
+latepaydesk aging
+
+<span class="c"># who to chase, and the email to send</span>
+latepaydesk next
+latepaydesk draft INV-1003
+
+<span class="c"># the Monday summary</span>
+latepaydesk digest</pre>
+    </div>
+  </section>
+
+  <section id="templates" aria-labelledby="tpl-h">
+    <h2 class="h" id="tpl-h">Free payment reminder templates</h2>
+    <p class="measure">The same friendly, firm and final wording the tool drafts, as copy-paste emails. No sign-up.</p>
+    <ul class="tpl-links">
+      <li><a href="templates/payment-reminder-email-templates.html">Payment reminder email templates</a></li>
+      <li><a href="templates/how-to-ask-client-for-payment.html">How to ask a client for payment politely</a></li>
+      <li><a href="templates/overdue-invoice-email-template.html">Overdue invoice email templates</a></li>
+      <li><a href="templates/missed-payment-promise-email.html">When a client misses a promised payment date</a></li>
+      <li><a href="templates/partial-payment-follow-up-email.html">Partial payment received: follow-up emails</a></li>
+      <li><a href="templates/index.html">All templates</a></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="pricing">
+    <h2 class="h" id="pricing">Pricing</h2>
+    <div class="price">
+      <div class="tag">
+        <div class="big">$15<span> / month</span></div>
+        <p class="alt">or $144 / year (save $36)</p>
+        <ul>
+          <li>Connect from Claude without installing anything</li>
+          <li>Promise tracking, touch log and tone ladder</li>
+          <li>Monday "money owed" digest</li>
+        </ul>
+      </div>
+      <div class="measure">
+        <p><strong>7-day free trial.</strong> A card is required at trial start. You are not charged until day 7, and you can cancel before then.</p>
+        <p class="plain">Honest status: the paid version is not live yet. Right now there is a free CLI and a waitlist. Nobody is being charged.</p>
+        <p class="quiet">The free CLI stays free.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="faq">
+    <h2 class="h" id="faq">Questions</h2>
+    <div class="measure">
+      <details>
+        <summary>Where does my data live?</summary>
+        <p>On your computer, in a small SQLite file in your user folder. The current version has no server and no account. If a hosted version launches, this page will say exactly what it stores before you sign up.</p>
+      </details>
+      <details>
+        <summary>Does it email my clients?</summary>
+        <p>No. Late Pay Desk never sends email. It writes the draft; you send it from your own inbox, or ask Claude to put it in your drafts folder using your own email connector.</p>
+      </details>
+      <details>
+        <summary>Does it touch my money or bank?</summary>
+        <p>No. It does not collect payments, move money, or connect to your bank. When a client pays, you tell it, and it updates the balance.</p>
+      </details>
+      <details>
+        <summary>I use QuickBooks or Xero. Is this for me?</summary>
+        <p>Probably not. Those tools already have reminders and their own Claude connectors. Late Pay Desk is for people who invoice without an accounting system.</p>
+      </details>
+      <details>
+        <summary>What about clients who pay part, or dispute an invoice?</summary>
+        <p>Record a part payment and every report and draft uses the remaining balance. Mark a dispute and that invoice is frozen: no reminders, shown separately, until you reopen it.</p>
+      </details>
+      <details>
+        <summary>Does it work with ChatGPT?</summary>
+        <p>The free CLI works anywhere. The local connector works with Claude Desktop today. Other assistants are planned but not promised.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="waitlist" aria-labelledby="wait-h">
+    <h2 class="h" id="wait-h">Join the waitlist</h2>
+    <p class="measure">Get a note when the hosted version and its trial open. One email at launch, nothing else.</p>
+    <form class="wait" id="wait-form" method="post" action="/api/waitlist" novalidate>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com">
+      <label class="opt" for="invoicing">How do you invoice today? <span>(optional)</span></label>
+      <select id="invoicing" name="invoicing">
+        <option value="">Choose one</option>
+        <option value="word-or-docs">Word or Google Docs</option>
+        <option value="pdf-template">A PDF template</option>
+        <option value="spreadsheet">A spreadsheet</option>
+        <option value="payment-links">Payment links (Stripe, PayPal, etc.)</option>
+        <option value="invoicing-app">An invoicing app</option>
+        <option value="accounting-software">QuickBooks, Xero or similar</option>
+        <option value="other">Something else</option>
+      </select>
+      <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <input type="hidden" name="source" id="source" value="/">
+      <button class="btn" type="submit" id="wait-btn">Join the waitlist</button>
+    </form>
+    <p class="formnote">We store your email, your answer above, the page you came from and the time. Nothing else, and no tracking cookies. Unsubscribe or ask for deletion any time by replying to the launch email.</p>
+    <p id="wait-status" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
+<div class="wrap">
+  <footer>
+    <p>Late Pay Desk. A small independent tool, not affiliated with Anthropic or any accounting or payments company. Example clients on this page are made up.</p>
+    <p><a href="templates/index.html">Payment reminder templates</a> · Privacy policy and terms: drafts, published at launch.</p>
+    <!-- Generated from landing/_src/index.html by landing/build.py. Edit the source, not this file. -->
+
+
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var form = document.getElementById('wait-form');
+    var status = document.getElementById('wait-status');
+    var btn = document.getElementById('wait-btn');
+    var src = document.getElementById('source');
+    var ref = new URLSearchParams(location.search).get('ref');
+    if (!ref && document.referrer) {
+      try { var r = new URL(document.referrer); if (r.origin === location.origin) ref = r.pathname; } catch (e) {}
+    }
+    src.value = (ref || location.pathname || '/').slice(0, 200);
+    function say(msg, ok) { status.textContent = msg; status.className = ok ? 'ok' : ''; }
+    if (new URLSearchParams(location.search).get('joined') === '1') say('You are on the list. Thanks! One email at launch, nothing else.', true);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = form.email.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Please enter a valid email address.'); form.email.focus(); return; }
+      btn.disabled = true; say('Sending...', true);
+      fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, invoicing: form.invoicing.value, source: src.value, website: form.website.value })
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body }; });
+      }).then(function (x) {
+        if (x.res.ok) {
+          form.reset();
+          say(x.body.duplicate ? 'You were already on the list. Thanks!' : 'You are on the list. Thanks! One email at launch, nothing else.', true);
+        } else if (x.res.status === 429) {
+          say('Too many tries from this network. Please wait a few minutes and try again.');
+        } else {
+          say((x.body && x.body.error) || 'Something went wrong. Please try again.');
+        }
+      }).catch(function () {
+        say('Could not reach the server. Check your connection and try again.');
+      }).then(function () { btn.disabled = false; });
+    });
+  })();
+</script>
+</body>
+</html>

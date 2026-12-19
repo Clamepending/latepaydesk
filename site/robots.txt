@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://latepaydesk.vibe-research.net/sitemap.xml

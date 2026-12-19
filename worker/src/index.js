@@ -1,0 +1,245 @@
+// Late Pay Desk API: waitlist signups, an admin count, and the opt-in CLI ping.
+// Static files come from the [assets] binding; only /api/* reaches this code.
+//
+// Privacy rules enforced here:
+// - The raw IP is never stored. Rate limiting uses SHA-256(IP_SALT + ":" + ip).
+// - Signups store email, optional "how do you invoice", source page and time. Nothing else.
+// - Pings accept exactly four anonymous fields and reject anything else.
+
+const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[A-Za-z]{2,}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const HEX32_RE = /^[a-f0-9]{32}$/;
+const PING_FIELDS = ["install_id", "days_since_first_import", "promise_updates", "last_promise_dates"];
+
+// [max hits, window in ms] per salted IP hash.
+export const LIMITS = {
+  waitlist: [5, 10 * 60 * 1000],
+  ping: [20, 60 * 60 * 1000],
+  count: [30, 10 * 60 * 1000],
+};
+
+function allowedOrigins(env) {
+  const extra = (env.EXTRA_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return new Set([env.SITE_ORIGIN, ...extra].filter(Boolean));
+}
+
+function corsHeaders(req, env) {
+  const origin = req.headers.get("Origin");
+  if (origin && allowedOrigins(env).has(origin)) {
+    return {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400",
+      Vary: "Origin",
+    };
+  }
+  return { Vary: "Origin" };
+}
+
+function json(req, env, status, body, extra = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...corsHeaders(req, env),
+      ...extra,
+    },
+  });
+}
+
+export async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function ipHash(req, env) {
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  return sha256Hex(`${env.IP_SALT || ""}:${ip}`);
+}
+
+// Returns true if this request is over the limit for its route.
+async function rateLimited(req, env, route, now) {
+  const [max, windowMs] = LIMITS[route];
+  const win = Math.floor(now / windowMs);
+  const hash = await ipHash(req, env);
+  const row = await env.DB.prepare(
+    `INSERT INTO rate_limits (ip_hash, route, win, hits) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT (ip_hash, route, win) DO UPDATE SET hits = hits + 1
+     RETURNING hits`
+  ).bind(hash, route, win).first();
+  // Old windows are useless; drop them now and then so the table stays tiny.
+  if (Math.random() < 0.05) {
+    await env.DB.prepare("DELETE FROM rate_limits WHERE route = ?1 AND win < ?2").bind(route, win - 1).run();
+  }
+  return (row?.hits ?? 1) > max;
+}
+
+// A cross-site browser request from any other origin is refused. Requests with no
+// Origin header (curl, the CLI) are allowed; they are still rate limited.
+function originRejected(req, env) {
+  const origin = req.headers.get("Origin");
+  return Boolean(origin) && !allowedOrigins(env).has(origin);
+}
+
+async function readBody(req) {
+  const type = (req.headers.get("Content-Type") || "").toLowerCase();
+  const text = await req.text();
+  if (text.length > 4096) return { tooLarge: true };
+  if (type.includes("application/json")) {
+    try {
+      const v = JSON.parse(text);
+      return v && typeof v === "object" && !Array.isArray(v) ? { data: v, form: false } : { bad: true };
+    } catch {
+      return { bad: true };
+    }
+  }
+  if (type.includes("application/x-www-form-urlencoded")) {
+    return { data: Object.fromEntries(new URLSearchParams(text)), form: true };
+  }
+  return { bad: true };
+}
+
+function clean(v, max) {
+  if (v === undefined || v === null) return null;
+  const s = String(v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return s || null;
+}
+
+async function waitlist(req, env, now) {
+  if (originRejected(req, env)) return json(req, env, 403, { ok: false, error: "Origin not allowed." });
+  const body = await readBody(req);
+  if (body.tooLarge) return json(req, env, 413, { ok: false, error: "Request too large." });
+  if (body.bad) return json(req, env, 400, { ok: false, error: "Send JSON or a form." });
+  const d = body.data;
+
+  // Honeypot: real people never see or fill the "website" field.
+  if (clean(d.website, 200)) return json(req, env, 400, { ok: false, error: "Rejected." });
+
+  if (await rateLimited(req, env, "waitlist", now)) {
+    return json(req, env, 429, { ok: false, error: "Too many requests. Try again in a few minutes." },
+      { "Retry-After": "600" });
+  }
+
+  const email = String(d.email ?? "").trim().toLowerCase();
+  if (email.length < 6 || email.length > 254 || !EMAIL_RE.test(email)) {
+    return json(req, env, 400, { ok: false, error: "Please enter a valid email address." });
+  }
+  const invoicing = clean(d.invoicing, 200);
+  const source = clean(d.source, 200);
+  const created = new Date(now).toISOString();
+
+  const res = await env.DB.prepare(
+    `INSERT INTO signups (email, invoicing, source, created_at) VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT (email) DO NOTHING`
+  ).bind(email, invoicing, source, created).run();
+  const duplicate = (res?.meta?.changes ?? 0) === 0;
+
+  if (body.form) {
+    // No-JS fallback: send the browser back to the page with a thank-you flag.
+    return new Response(null, { status: 303, headers: { Location: "/?joined=1#waitlist", "Cache-Control": "no-store" } });
+  }
+  return json(req, env, 200, { ok: true, duplicate });
+}
+
+function validPing(d) {
+  const keys = Object.keys(d);
+  if (keys.length !== PING_FIELDS.length || !PING_FIELDS.every((k) => keys.includes(k))) return false;
+  if (typeof d.install_id !== "string" || !HEX32_RE.test(d.install_id)) return false;
+  const days = d.days_since_first_import;
+  if (days !== null && !(Number.isInteger(days) && days >= 0 && days <= 36500)) return false;
+  if (!(Number.isInteger(d.promise_updates) && d.promise_updates >= 0 && d.promise_updates <= 1000000)) return false;
+  const dates = d.last_promise_dates;
+  if (!Array.isArray(dates) || dates.length > 3) return false;
+  return dates.every((x) => typeof x === "string" && DATE_RE.test(x) && !Number.isNaN(Date.parse(x)));
+}
+
+async function ping(req, env, now) {
+  if (originRejected(req, env)) return json(req, env, 403, { ok: false, error: "Origin not allowed." });
+  const body = await readBody(req);
+  if (body.tooLarge) return json(req, env, 413, { ok: false, error: "Request too large." });
+  if (body.bad || body.form || !validPing(body.data)) {
+    return json(req, env, 400, { ok: false, error: "Expected exactly: " + PING_FIELDS.join(", ") + "." });
+  }
+  if (await rateLimited(req, env, "ping", now)) {
+    return json(req, env, 429, { ok: false, error: "Too many requests." }, { "Retry-After": "3600" });
+  }
+  const d = body.data;
+  await env.DB.prepare(
+    `INSERT INTO pings (install_id, days_since_first_import, promise_updates, last_promise_dates, received_at)
+     VALUES (?1, ?2, ?3, ?4, ?5)`
+  ).bind(d.install_id, d.days_since_first_import, d.promise_updates,
+    JSON.stringify([...d.last_promise_dates].sort()), new Date(now).toISOString()).run();
+  return json(req, env, 200, { ok: true });
+}
+
+function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// The activation gate: an install whose latest ping shows a promise update logged
+// 7 or more days after its first import.
+export function repeatAfter7(latest) {
+  if (latest.days_since_first_import === null) return false;
+  const received = new Date(latest.received_at);
+  const firstImport = Date.UTC(received.getUTCFullYear(), received.getUTCMonth(), received.getUTCDate())
+    - latest.days_since_first_import * 86400000;
+  const dates = JSON.parse(latest.last_promise_dates || "[]");
+  return dates.some((x) => (Date.parse(x) - firstImport) / 86400000 >= 7);
+}
+
+async function count(req, env, now) {
+  const token = req.headers.get("X-Admin-Token") || "";
+  if (!env.ADMIN_TOKEN || !timingSafeEqual(token, env.ADMIN_TOKEN)) {
+    if (await rateLimited(req, env, "count", now)) return json(req, env, 429, { ok: false, error: "Too many requests." });
+    return json(req, env, 401, { ok: false, error: "Unauthorized." });
+  }
+  const byDay = await env.DB.prepare(
+    `SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS signups
+     FROM signups GROUP BY day ORDER BY day`
+  ).all();
+  const rows = byDay.results || [];
+  const latest = await env.DB.prepare(
+    `SELECT p.install_id, p.days_since_first_import, p.promise_updates, p.last_promise_dates, p.received_at
+     FROM pings p JOIN (SELECT install_id, MAX(id) AS id FROM pings GROUP BY install_id) m ON p.id = m.id`
+  ).all();
+  const installs = latest.results || [];
+  return json(req, env, 200, {
+    ok: true,
+    total: rows.reduce((n, r) => n + Number(r.signups), 0),
+    by_day: rows.map((r) => ({ day: r.day, signups: Number(r.signups) })),
+    pings: {
+      installs: installs.length,
+      repeat_promise_after_7_days: installs.filter(repeatAfter7).length,
+    },
+  });
+}
+
+export default {
+  async fetch(req, env, ctx, now = Date.now()) {
+    const url = new URL(req.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (path.startsWith("/api/")) {
+      if (req.method === "OPTIONS") {
+        const h = corsHeaders(req, env);
+        return new Response(null, { status: h["Access-Control-Allow-Origin"] ? 204 : 403, headers: h });
+      }
+      try {
+        if (path === "/api/waitlist" && req.method === "POST") return await waitlist(req, env, now);
+        if (path === "/api/ping" && req.method === "POST") return await ping(req, env, now);
+        if (path === "/api/count" && req.method === "GET") return await count(req, env, now);
+      } catch (err) {
+        console.error("api error", path, err && err.message);
+        return json(req, env, 500, { ok: false, error: "Server error. Please try again." });
+      }
+      return json(req, env, 404, { ok: false, error: "Not found." });
+    }
+    return env.ASSETS.fetch(req);
+  },
+};

@@ -1,0 +1,8 @@
+Client,Email,Invoice #,Amount,Currency,Issued,Due,Status,Notes
+Quokka Quills (fictional),q@quokka.example.com,M-1,$450,USD,2026-11-01,2026-12-01,unpaid,ok row with header aliases
+Quokka Quills (fictional),q@quokka.example.com,M-2,450,USD,03/04/2026,2026-12-01,,ambiguous slash date
+Quokka Quills (fictional),q@quokka.example.com,M-3,450,USD,2026-02-30,2026-03-30,,impossible date
+Quokka Quills (fictional),q@quokka.example.com,M-4,€450,USD,2026-11-01,2026-12-01,,currency mismatch
+Quokka Quills (fictional),not-an-email,M-5,"¥45,000",JPY,2026-11-01,,,blank due and bad email
+Quokka Quills (fictional),q@quokka.example.com,M-1,450,USD,2026-11-01,2026-12-01,,duplicate
+Quokka Quills (fictional),q@quokka.example.com,M-6,-20,USD,2026-11-01,2026-12-01,,negative

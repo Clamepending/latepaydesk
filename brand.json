@@ -1,0 +1,9 @@
+{
+  "_note": "Single source for the public name, CLI command, repo and site URL. Edit here, then run: python3 landing/build.py (writes site/).",
+  "name": "Late Pay Desk",
+  "tagline": "follow-up memory for unpaid invoices",
+  "cli_cmd": "latepaydesk",
+  "repo_url": "https://github.com/Clamepending/latepaydesk",
+  "site_url": "https://latepaydesk.vibe-research.net",
+  "site_url_is_placeholder": false
+}

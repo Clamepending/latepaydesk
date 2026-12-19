@@ -1,0 +1,176 @@
+# Deploy to Cloudflare (free tier)
+
+The site and the API run as **one Cloudflare Worker with static assets**, plus one **D1** database.
+
+- `site/` is served as static files. Static asset requests are free and do not count against the Worker request limit.
+- Only `/api/*` runs Worker code (`run_worker_first = ["/api/*"]` in `worker/wrangler.toml`).
+- Same origin for the page and the API, so the form needs no cross-site CORS at all.
+
+**Why a Worker with assets and not Pages with Functions:** Cloudflare now recommends Workers with static assets for new projects. It is one `wrangler deploy` with one config file, D1 and secrets bind the same way, and the custom domain is a single `routes` entry. Pages Functions would also work, but it splits config between the Pages project and the Functions directory for no gain here.
+
+Everything below runs from the `worker/` folder. You need Node 22.5 or newer and a Cloudflare account with access to the `vibe-research.net` zone. `npx wrangler` downloads wrangler on first use; nothing is installed globally.
+
+## 1. Log in
+
+```bash
+cd worker
+npx wrangler login          # or set CLOUDFLARE_API_TOKEN for a token with Workers, D1 and DNS edit
+npx wrangler whoami
+```
+
+## 2. Create the D1 database and apply the schema
+
+```bash
+npx wrangler d1 create latepaydesk-waitlist
+```
+
+Copy the `database_id` it prints into `wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`. Then:
+
+```bash
+npx wrangler d1 execute latepaydesk-waitlist --remote --file=schema.sql
+npx wrangler d1 execute latepaydesk-waitlist --remote --command "SELECT name FROM sqlite_master WHERE type='table'"
+```
+
+You should see `signups`, `rate_limits` and `pings`. The schema is safe to re-run.
+
+## 3. Set the secrets
+
+Generate two random values and keep them somewhere private (a password manager). Never commit them.
+
+```bash
+openssl rand -hex 32    # use as ADMIN_TOKEN
+openssl rand -hex 32    # use as IP_SALT
+npx wrangler secret put ADMIN_TOKEN      # paste the first value
+npx wrangler secret put IP_SALT          # paste the second value
+```
+
+`ADMIN_TOKEN` guards `GET /api/count`. `IP_SALT` makes the stored IP hashes useless outside this database. If the Worker does not exist yet, `secret put` creates it; that is fine.
+
+## 4. Build the site and deploy
+
+```bash
+cd .. && python3 landing/build.py && cd worker
+npx wrangler deploy
+```
+
+The output prints the `*.workers.dev` URL. Check it before attaching the domain:
+
+```bash
+curl -sI https://latepaydesk.<your-subdomain>.workers.dev/ | head -1
+```
+
+While testing on the workers.dev URL from a browser, add it to `EXTRA_ORIGINS` in `wrangler.toml` (comma separated) and redeploy, or the API refuses the browser's cross-origin POST. Same-origin requests (the page on its own domain) and curl are always allowed.
+
+## 5. Attach latepaydesk.vibe-research.net
+
+**If `vibe-research.net` is a zone on the same Cloudflare account** (the normal case): add this to `wrangler.toml` and deploy again. Wrangler creates the DNS record and the certificate.
+
+```toml
+routes = [
+  { pattern = "latepaydesk.vibe-research.net", custom_domain = true }
+]
+```
+
+```bash
+npx wrangler deploy
+```
+
+Or in the dashboard: Workers and Pages, `latepaydesk`, Settings, Domains and Routes, Add, Custom domain, `latepaydesk.vibe-research.net`.
+
+**If the zone is on a different Cloudflare account or another DNS provider:** a Worker custom domain needs the zone on the same account. Use one of these:
+
+- Move or add the zone to this account, then follow the step above.
+- Or, in the account that owns the zone, add a proxied CNAME and a route. In the zone's DNS: `CNAME`, name `latepaydesk`, target `latepaydesk.<your-subdomain>.workers.dev`, **Proxied (orange cloud)**. This only works if the Worker is in the same account as the zone (as a route `latepaydesk.vibe-research.net/*`). Cross-account CNAMEs to workers.dev are not served by Cloudflare.
+
+Give the certificate a minute or two, then:
+
+```bash
+curl -sI https://latepaydesk.vibe-research.net/ | head -1
+```
+
+## 6. Smoke test
+
+```bash
+SITE=https://latepaydesk.vibe-research.net
+ADMIN_TOKEN=...   # the value from step 3
+
+# Pages load
+for p in / /templates/ /templates/payment-reminder-email-templates.html /sitemap.xml /robots.txt; do
+  printf "%s " "$p"; curl -s -o /dev/null -w "%{http_code}\n" "$SITE$p"; done
+
+# A signup works (expect {"ok":true,"duplicate":false})
+curl -s -X POST "$SITE/api/waitlist" -H 'Content-Type: application/json' \
+  -d '{"email":"test+smoke@example.com","invoicing":"spreadsheet","source":"/smoke"}'; echo
+
+# The same email again is deduped (expect "duplicate":true)
+curl -s -X POST "$SITE/api/waitlist" -H 'Content-Type: application/json' \
+  -d '{"email":"TEST+smoke@example.com"}'; echo
+
+# The honeypot is rejected (expect 400)
+curl -s -w " %{http_code}\n" -X POST "$SITE/api/waitlist" -H 'Content-Type: application/json' \
+  -d '{"email":"bot@example.com","website":"http://spam.example"}'
+
+# Another origin is refused (expect 403)
+curl -s -w " %{http_code}\n" -X POST "$SITE/api/waitlist" -H 'Origin: https://evil.example' \
+  -H 'Content-Type: application/json' -d '{"email":"x@example.com"}'
+
+# The admin count needs the token (expect 401, then the JSON)
+curl -s -w " %{http_code}\n" "$SITE/api/count"
+curl -s "$SITE/api/count" -H "X-Admin-Token: $ADMIN_TOKEN"; echo
+
+# The opt-in ping accepts exactly four fields (expect {"ok":true})
+curl -s -X POST "$SITE/api/ping" -H 'Content-Type: application/json' \
+  -d '{"install_id":"00000000000000000000000000000000","days_since_first_import":0,"promise_updates":0,"last_promise_dates":[]}'; echo
+```
+
+Then delete the smoke-test rows so real counting starts at zero:
+
+```bash
+npx wrangler d1 execute latepaydesk-waitlist --remote --command \
+  "DELETE FROM signups WHERE email LIKE '%@example.com'; DELETE FROM pings WHERE install_id = '00000000000000000000000000000000'; DELETE FROM rate_limits;"
+npx wrangler d1 execute latepaydesk-waitlist --remote --command "SELECT COUNT(*) AS n FROM signups"
+```
+
+## 7. Read the signup count
+
+```bash
+curl -s https://latepaydesk.vibe-research.net/api/count -H "X-Admin-Token: $ADMIN_TOKEN"
+```
+
+Returns:
+
+```json
+{"ok":true,"total":12,"by_day":[{"day":"2026-12-19","signups":5},{"day":"2026-12-20","signups":7}],
+ "pings":{"installs":3,"repeat_promise_after_7_days":1}}
+```
+
+`repeat_promise_after_7_days` is the activation gate: installs whose latest opt-in ping shows a promise update logged 7 or more days after their first import.
+
+To export the emails (for the one launch email):
+
+```bash
+npx wrangler d1 execute latepaydesk-waitlist --remote --json \
+  --command "SELECT email, invoicing, source, created_at FROM signups ORDER BY created_at" > signups.json
+```
+
+Keep that file private and out of git.
+
+## Rotating secrets, logs, rollback
+
+- New admin token: `npx wrangler secret put ADMIN_TOKEN`. Changing `IP_SALT` only resets rate-limit counters.
+- Live logs: `npx wrangler tail latepaydesk`.
+- Roll back: `npx wrangler rollback` (or Deployments in the dashboard).
+
+## Free-tier limits (Workers Free and D1 Free, as of Dec 2026)
+
+| Limit | Free tier | What it means here |
+|---|---|---|
+| Worker requests | 100,000 per day | Only `/api/*` counts. Static pages from `site/` are free and unlimited. |
+| Worker CPU time | 10 ms per request | Each API call does one SHA-256 and one or two small queries. |
+| D1 rows read | 5 million per day | `/api/count` scans `signups`; fine to tens of thousands of rows. |
+| D1 rows written | 100,000 per day | About 2 writes per signup or ping. |
+| D1 storage | 5 GB total | A signup row is well under 1 KB. |
+| Static assets | 20,000 files, 25 MiB each | The site is 11 files. |
+| Custom domains | Included | No paid add-on needed. |
+
+If a daily limit is hit, API calls fail with an error until the next UTC day; the static site keeps working. No plan upgrade is needed for a waitlist at this scale. Do not enable Workers Paid or any add-on without approval.

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "latepaydesk": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Clamepending/latepaydesk",
+        "latepaydesk-mcp"
+      ]
+    }
+  }
+}

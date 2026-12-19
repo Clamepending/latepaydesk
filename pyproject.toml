@@ -1,0 +1,36 @@
+[project]
+name = "latepaydesk"
+version = "0.1.0"
+description = "Follow-up memory for freelancers chasing unpaid invoices. Local CLI and MCP server. Never sends email."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Late Pay Desk contributors" }]
+keywords = ["invoices", "accounts receivable", "payment reminders", "freelancers", "mcp", "claude"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Environment :: Console",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
+dependencies = [
+    "mcp>=1.10",
+]
+
+[project.urls]
+Homepage = "https://latepaydesk.vibe-research.net"
+Repository = "https://github.com/Clamepending/latepaydesk"
+
+[project.scripts]
+latepaydesk = "latepaydesk.cli:main"
+latepaydesk-mcp = "latepaydesk.mcp_server:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.20"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

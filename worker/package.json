@@ -1,0 +1,11 @@
+{
+  "name": "latepaydesk-worker",
+  "private": true,
+  "type": "module",
+  "description": "Waitlist and opt-in ping API for Late Pay Desk (Cloudflare Worker + D1).",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "engines": { "node": ">=22.5" }
+}
