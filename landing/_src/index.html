@@ -52,6 +52,7 @@
   .topnav { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: flex-end; }
   ul.tpl-links { margin: 18px 0 0; padding-left: 20px; columns: 2 280px; column-gap: 40px; }
   ul.tpl-links li { margin-bottom: 8px; break-inside: avoid; }
+  h3.sub-h { font: 700 22px/1.2 var(--slab); margin: 36px 0 8px; }
 
   /* Hero */
   .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 56px 0 72px; }
@@ -178,7 +179,7 @@
 <div class="wrap">
   <header class="top">
     <div class="mark">{{NAME}}</div>
-    <nav class="topnav"><a href="templates/">Free email templates</a> <a href="#waitlist">Join the waitlist</a></nav>
+    <nav class="topnav"><a href="tools/">Free tools</a> <a href="templates/">Free email templates</a> <a href="#waitlist">Join the waitlist</a></nav>
   </header>
 
   <div class="hero">
@@ -289,6 +290,9 @@ On hold (not chasing on purpose):
     <h2 class="h" id="tpl-h">Free payment reminder templates</h2>
     <p class="measure">The same friendly, firm and final wording the tool drafts, as copy-paste emails. No sign-up.</p>
 {{TEMPLATE_LINKS}}
+    <h3 class="sub-h">Free tools</h3>
+    <p class="measure">Fill in your own invoice and get the numbers and the email. They run in your browser, with no sign-up.</p>
+{{TOOL_LINKS}}
   </section>
 
   <section aria-labelledby="pricing">
@@ -362,7 +366,7 @@ On hold (not chasing on purpose):
       <input type="hidden" name="source" id="source" value="/">
       <button class="btn" type="submit" id="wait-btn">Join the waitlist</button>
     </form>
-    <p class="formnote">We store your email, your answer above, the page you came from and the time. Nothing else, and no tracking cookies. Unsubscribe or ask for deletion any time. See the <a href="privacy/">privacy policy</a>.</p>
+    <p class="formnote">We store your email, your answer above, the page or link tag you came from and the time. Nothing else, and no tracking cookies. Unsubscribe or ask for deletion any time. See the <a href="privacy/">privacy policy</a>.</p>
     <p id="wait-status" role="status" aria-live="polite"></p>
   </section>
 </div>
@@ -370,7 +374,7 @@ On hold (not chasing on purpose):
 <div class="wrap">
   <footer>
     <p>{{NAME}}. A small independent tool, not affiliated with Anthropic or any accounting or payments company. Example clients on this page are made up.</p>
-    <p><a href="templates/">Payment reminder templates</a> · <a href="privacy/">Privacy policy</a></p>
+    <p><a href="tools/">Free tools</a> · <a href="templates/">Payment reminder templates</a> · <a href="privacy/">Privacy policy</a></p>
     <!-- Generated from landing/_src/index.html by landing/build.py. Edit the source, not this file. -->
 
 
@@ -383,11 +387,14 @@ On hold (not chasing on purpose):
     var status = document.getElementById('wait-status');
     var btn = document.getElementById('wait-btn');
     var src = document.getElementById('source');
+    // source: a ?ref= tag (letters, digits, dashes, up to 40) or a same-site path.
+    // The server checks the same rules and drops anything else.
     var ref = new URLSearchParams(location.search).get('ref');
+    if (ref && !/^[A-Za-z0-9-]{1,40}$/.test(ref) && !/^\/[A-Za-z0-9\/_.-]{0,99}$/.test(ref)) ref = null;
     if (!ref && document.referrer) {
       try { var r = new URL(document.referrer); if (r.origin === location.origin) ref = r.pathname; } catch (e) {}
     }
-    src.value = (ref || location.pathname || '/').slice(0, 200);
+    src.value = (ref || location.pathname || '/').slice(0, 100);
     function say(msg, ok) { status.textContent = msg; status.className = ok ? 'ok' : ''; }
     if (new URLSearchParams(location.search).get('joined') === '1') say('You are on the list. Thanks! One email at launch, nothing else.', true);
     form.addEventListener('submit', function (e) {

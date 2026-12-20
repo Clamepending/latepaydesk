@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Late Fee Calculator for Invoices (Free, No Sign-up)</title>
+<meta name="description" content="Free late fee calculator for overdue invoices. Enter the amount, due date and the late fee in your contract (flat or % per month) to get days overdue, the fee to date and a sentence to paste into your reminder.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/tools/late-fee-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Late Fee Calculator for Invoices (Free, No Sign-up)">
+<meta property="og:description" content="Free late fee calculator for overdue invoices. Enter the amount, due date and the late fee in your contract (flat or % per month) to get days overdue, the fee to date and a sentence to paste into your reminder.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/tools/late-fee-calculator/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/templates/site.css">
+<script>document.documentElement.className += ' js';</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Late Pay Desk late fee calculator",
+  "url": "https://latepaydesk.vibe-research.net/tools/late-fee-calculator/",
+  "description": "Calculates days overdue and a contract late fee (flat and/or simple monthly percentage, optional grace period) for an invoice, in the browser.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I calculate a late fee on an invoice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Find the late fee in your contract or on the invoice. For a flat fee, add it once the invoice is past due (and past any grace period). For a monthly percentage, multiply the invoice amount by the rate, then by the time late: by the day, that is the monthly rate times 12, divided by 365, for each day overdue."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I charge a late fee if it is not in my contract?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Usually you should not add a fee the client never agreed to. It is safer to put late fee terms in your contract and on every invoice for future work. Rules vary by place, so check your local law."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What late fee percentage is allowed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on where you and your client are and on what your contract says. This calculator deliberately publishes no legal limits. Use the rate in your agreement, and check local law if you are unsure."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the interest compounded?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The calculator uses simple interest on the original invoice amount, which is the most common way freelance contracts word it. If your contract compounds, the result here will be lower than your contract allows."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this tool save or send my numbers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Everything is calculated in your browser. Nothing you type is sent to us or stored."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="mark" href="/">Late Pay Desk</a>
+<nav><a href="/tools/">Free tools</a> <a href="/templates/">Templates</a> <a href="/#cli">Free CLI</a> <a href="/#waitlist">Waitlist</a></nav>
+</header>
+<main class="tool">
+<p class="crumbs"><a href="/">Home</a> / <a href="/tools/">Free tools</a></p>
+<h1>Late fee calculator for invoices</h1>
+<div class="intro">
+<p>Enter the invoice and the late fee your contract or invoice terms set. You get the days overdue, the fee to date and a ready-to-paste sentence for your next reminder.</p>
+</div>
+<p class="small privacy-line">Runs in your browser. What you type is not sent to us, and nothing is saved. <a href="/privacy/">Privacy</a></p>
+<noscript><p class="noscript">This tool runs in your browser and needs JavaScript, which is turned off. Nothing you type would be sent anywhere, but nothing can be calculated either. The explanation below still works, and the <a href="/templates/">email templates</a> need no JavaScript.</p></noscript>
+<form class="tool-form" id="fee-form" novalidate>
+<fieldset>
+<legend>The invoice</legend>
+<div class="grid">
+<div class="field"><label for="fee-amount">Invoice amount</label><input id="fee-amount" inputmode="decimal" autocomplete="off" placeholder="1850.00" required></div>
+<div class="field"><label for="fee-currency">Currency</label><select id="fee-currency"><option value="USD" selected>USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option><option value="INR">INR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="SGD">SGD</option></select></div>
+<div class="field"><label for="fee-due">Due date</label><input id="fee-due" type="date" required></div>
+<div class="field"><label for="fee-today">Today</label><input id="fee-today" type="date" data-today required></div>
+<div class="field wide"><label for="fee-invoice">Invoice number <span class="opt">(optional, used in the sentence)</span></label><input id="fee-invoice" autocomplete="off" placeholder="INV-0042"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>The late fee in your contract</legend>
+<p class="small">Enter what your contract or invoice terms say. Use a flat fee, a percentage, or both.</p>
+<div class="grid">
+<div class="field"><label for="fee-flat">Flat late fee <span class="opt">(amount)</span></label><input id="fee-flat" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<div class="field"><label for="fee-pct">Interest, % per month <span class="opt">(simple)</span></label><input id="fee-pct" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<div class="field"><label for="fee-grace">Grace period <span class="opt">(days after due)</span></label><input id="fee-grace" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="0"></div>
+<div class="field"><label for="fee-method">Count the percentage</label><select id="fee-method"><option value="daily">By the day</option><option value="months">Per full 30 days late</option></select></div>
+</div>
+</fieldset>
+<p class="note-law">Charge only what your contract or invoice terms allow; rules vary by place.</p>
+<button class="btn-tool" type="submit">Calculate the late fee</button>
+<div id="fee-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="fee-result" hidden aria-labelledby="fee-result-h">
+<h2 id="fee-result-h">Result</h2>
+<dl class="figures">
+<div><dt>Days overdue</dt><dd id="fee-days"></dd></div>
+<div><dt>Late fee to date</dt><dd id="fee-amount-out"></dd></div>
+<div><dt>Invoice plus fee</dt><dd id="fee-total"></dd></div>
+</dl>
+<p class="small" id="fee-breakdown"></p>
+<label for="fee-sentence" class="label-strong">Paste this into your reminder</label>
+<textarea id="fee-sentence" rows="4" readonly></textarea>
+<button type="button" class="copy" id="fee-copy">Copy sentence</button>
+<aside class="tool-cta">
+<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tool-late-fee-calculator#waitlist">join the waitlist for the hosted version</a>.</p>
+</aside>
+</section>
+<section aria-labelledby="explain-h">
+<h2 id="explain-h">How the late fee is worked out</h2>
+<p><strong>Days overdue</strong> counts calendar days from the due date to today. An invoice due on the 1st is 1 day overdue on the 2nd.</p>
+<p><strong>Grace period.</strong> If your terms give the client some days after the due date before any fee applies, enter them. No fee is charged until the grace period ends, and interest days are counted from the end of it.</p>
+<p><strong>Flat fee</strong> is charged once, as soon as the grace period is over.</p>
+<p><strong>Percentage per month</strong> is simple interest on the invoice amount, never compounded. Choose how your contract counts it: by the day (the monthly rate times 12, divided by 365, for each day) or only for each full 30 days late.</p>
+<p><strong>Charge only what your contract or invoice terms allow; rules vary by place.</strong> Some places cap late fees or interest, or require the rate to be agreed in writing before the work starts. This calculator does not know your local rules, so it does not suggest a rate. Check your contract and local law before you add a fee.</p>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>How do I calculate a late fee on an invoice?</summary><p>Find the late fee in your contract or on the invoice. For a flat fee, add it once the invoice is past due (and past any grace period). For a monthly percentage, multiply the invoice amount by the rate, then by the time late: by the day, that is the monthly rate times 12, divided by 365, for each day overdue.</p></details>
+<details><summary>Can I charge a late fee if it is not in my contract?</summary><p>Usually you should not add a fee the client never agreed to. It is safer to put late fee terms in your contract and on every invoice for future work. Rules vary by place, so check your local law.</p></details>
+<details><summary>What late fee percentage is allowed?</summary><p>It depends on where you and your client are and on what your contract says. This calculator deliberately publishes no legal limits. Use the rate in your agreement, and check local law if you are unsure.</p></details>
+<details><summary>Is the interest compounded?</summary><p>No. The calculator uses simple interest on the original invoice amount, which is the most common way freelance contracts word it. If your contract compounds, the result here will be lower than your contract allows.</p></details>
+<details><summary>Does this tool save or send my numbers?</summary><p>No. Everything is calculated in your browser. Nothing you type is sent to us or stored.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">More free tools and templates</h2>
+<ul>
+<li><a href="/tools/payment-reminder-generator/">Payment reminder email generator</a></li>
+<li><a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></li>
+<li><a href="/templates/overdue-invoice-email-template">Overdue invoice email templates</a></li>
+<li><a href="/templates/payment-reminder-email-templates">Payment reminder email templates</a></li>
+<li><a href="/templates/">All payment reminder templates</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p class="legal">These tools are general help with arithmetic and wording, not legal or tax advice. Rules on late fees, interest and debt collection differ by country and state. Charge only what your contract or invoice terms allow.</p>
+<p><a href="/tools/late-fee-calculator/">Late fee calculator</a> · <a href="/tools/payment-reminder-generator/">Payment reminder email generator</a> · <a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></p>
+<p>Late Pay Desk. A small independent tool, not affiliated with Anthropic or any accounting or payments company. <a href="/">Home</a> · <a href="/tools/">Free tools</a> · <a href="/templates/">Templates</a> · <a href="/privacy/">Privacy</a></p>
+<!-- Generated by landing/build.py from landing/tools_content.py. Edit that, not this file. -->
+</footer>
+</div>
+<script src="/tools/tools.js"></script>
+<script src="/tools/tools-ui.js"></script>
+</body>
+</html>

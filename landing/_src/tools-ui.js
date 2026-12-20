@@ -1,0 +1,211 @@
+/* Late Pay Desk free tools: page wiring. Uses LPDTools from tools.js.
+ * Everything runs in this browser tab. No network requests, no cookies,
+ * no storage. The only thing read from the URL is an optional ?ref= tag,
+ * which is passed on to the waitlist link and nowhere else. */
+(function () {
+  "use strict";
+  var T = window.LPDTools;
+  if (!T) return;
+  document.documentElement.classList.add("js");
+
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var el = $(id); return el ? el.value.trim() : ""; }
+
+  // Pass an incoming ?ref= (for example ref=newsletter) on to the waitlist link.
+  var ref = null;
+  try { ref = T.cleanRef(new URLSearchParams(location.search).get("ref")); } catch (e) {}
+  if (ref) {
+    document.querySelectorAll("a[data-waitlist]").forEach(function (a) {
+      a.href = "/?ref=" + encodeURIComponent(ref) + "#waitlist";
+    });
+  }
+
+  // Default every "today" field to the user's local date.
+  var todayIso = T.iso(T.localToday());
+  document.querySelectorAll("input[data-today]").forEach(function (el) { if (!el.value) el.value = todayIso; });
+
+  function showError(box, msg) {
+    box.hidden = false;
+    box.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = "tool-error";
+    p.textContent = msg;
+    box.appendChild(p);
+  }
+
+  function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
+
+  function copyButton(btn, getText) {
+    var label = btn.textContent;
+    btn.addEventListener("click", function () {
+      var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = label; }, 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(getText()).then(done, function () { btn.textContent = "Select the text to copy"; });
+      else btn.textContent = "Select the text to copy";
+    });
+  }
+
+  function reveal(out) {
+    out.hidden = false;
+    var h = out.querySelector("h2");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: false }); }
+  }
+
+  // ------------------------------------------------------------ late fee calculator
+  var feeForm = $("fee-form");
+  if (feeForm) {
+    var feeOut = $("fee-result"), feeErr = $("fee-error");
+    feeForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      feeErr.hidden = true;
+      var cur = T.normCurrency(val("fee-currency")) || "USD";
+      var amount = T.parseAmount(val("fee-amount"), cur);
+      var due = T.parseDate(val("fee-due"));
+      var today = T.parseDate(val("fee-today"));
+      var flatRaw = val("fee-flat"), pctRaw = val("fee-pct"), graceRaw = val("fee-grace");
+      var flat = flatRaw ? T.parseAmount(flatRaw, cur) : 0;
+      var pct = pctRaw ? Number(pctRaw) : 0;
+      var grace = graceRaw ? Number(graceRaw) : 0;
+      if (!amount) return showError(feeErr, "Enter the invoice amount, for example 1850 or 1,850.00.");
+      if (!due) return showError(feeErr, "Enter the due date.");
+      if (!today) return showError(feeErr, "Enter today's date.");
+      if (flat === null) return showError(feeErr, "The flat fee should be a plain amount, for example 25.");
+      if (!isFinite(pct) || pct < 0 || pct > 100) return showError(feeErr, "The monthly rate should be a percentage between 0 and 100, for example 1.5.");
+      if (!isFinite(grace) || grace < 0 || grace > 365 || Math.floor(grace) !== grace) return showError(feeErr, "The grace period should be a whole number of days.");
+      if (!flat && !pct) return showError(feeErr, "Enter the late fee your contract sets: a flat amount, a monthly percentage, or both.");
+      var o = { amountMinor: amount, currency: cur, due: due, today: today, flatMinor: flat, pctPerMonth: pct,
+        graceDays: grace, method: $("fee-method").value, invoiceNo: val("fee-invoice") };
+      var r = T.lateFee(o);
+      setText("fee-days", r.daysOverdue > 0 ? String(r.daysOverdue) : r.daysOverdue === 0 ? "0 (due today)" : "0 (due in " + -r.daysOverdue + " days)");
+      setText("fee-amount-out", T.formatMoney(r.feeMinor, cur));
+      setText("fee-total", T.formatMoney(r.totalMinor, cur));
+      var parts = [];
+      if (r.daysOverdue > 0 && grace) parts.push(Math.min(grace, r.daysOverdue) + " grace day" + (grace === 1 ? "" : "s") + " not charged");
+      if (r.flatMinor) parts.push("flat fee " + T.formatMoney(r.flatMinor, cur));
+      if (pct) parts.push(o.method === "months"
+        ? "interest " + T.formatMoney(r.pctMinor, cur) + " (" + r.fullMonths + " full 30-day period" + (r.fullMonths === 1 ? "" : "s") + ")"
+        : "interest " + T.formatMoney(r.pctMinor, cur) + " (" + r.chargeDays + " day" + (r.chargeDays === 1 ? "" : "s") + ")");
+      setText("fee-breakdown", parts.join("; ") || "No fee yet.");
+      $("fee-sentence").value = T.feeSentence(o, r);
+      reveal(feeOut);
+    });
+    copyButton($("fee-copy"), function () { return $("fee-sentence").value; });
+  }
+
+  // ------------------------------------------------------------ reminder generator
+  var remForm = $("rem-form");
+  if (remForm) {
+    var remOut = $("rem-result"), remErr = $("rem-error");
+    var last = null;
+    var build = function () {
+      remErr.hidden = true;
+      var curSel = val("rem-currency");
+      var cur = curSel === "other" ? T.normCurrency(val("rem-currency-other")) : curSel;
+      if (!cur) { showError(remErr, "Enter a 3-letter currency code, for example CAD."); return null; }
+      var amount = T.parseAmount(val("rem-amount"), cur);
+      var due = T.parseDate(val("rem-due"));
+      var today = T.parseDate(val("rem-today"));
+      var promiseRaw = val("rem-promise");
+      var promise = promiseRaw ? T.parseDate(promiseRaw) : null;
+      if (!amount) { showError(remErr, "Enter the amount owed, for example 1850 or 1,850.00."); return null; }
+      if (!due) { showError(remErr, "Enter the due date."); return null; }
+      if (!today) { showError(remErr, "Enter the date you will send it."); return null; }
+      if (promiseRaw && !promise) { showError(remErr, "The promised date is not a valid date."); return null; }
+      return T.draftReminder({
+        client: val("rem-client"), sender: val("rem-sender"), invoiceNo: val("rem-invoice"),
+        amountMinor: amount, currency: cur, due: due, today: today, promise: promise,
+        remindersSent: Number(val("rem-sent")) || 0, tone: val("rem-tone"), credit: $("rem-credit").checked,
+      });
+    };
+    var render = function (focus) {
+      var d = build();
+      if (!d) return;
+      last = d;
+      var tag = $("rem-tone-tag");
+      tag.textContent = d.tone;
+      tag.className = "tone tone-" + d.tone;
+      setText("rem-why", d.overridden
+        ? "You chose " + d.tone + ". The ladder suggests " + d.autoTone + " (" + d.reason + ")."
+        : "Picked from the ladder: " + d.reason + ".");
+      var note = $("rem-note");
+      if (d.snoozed) {
+        note.hidden = false;
+        note.textContent = "They promised to pay by a date that has not passed yet. The CLI would wait until the day after it before chasing.";
+      } else if (d.daysOverdue < 0) {
+        note.hidden = false;
+        note.textContent = "This invoice is not due yet, so this is a heads-up rather than a reminder.";
+      } else { note.hidden = true; }
+      setText("rem-subject", d.subject);
+      setText("rem-body", d.body);
+      if (focus) reveal(remOut); else remOut.hidden = false;
+    };
+    remForm.addEventListener("submit", function (e) { e.preventDefault(); render(true); });
+    // Re-draft in place when the tone or the credit line changes after a first draft.
+    ["rem-tone", "rem-credit"].forEach(function (id) {
+      $(id).addEventListener("change", function () { if (last) render(false); });
+    });
+    var curSel = $("rem-currency"), other = $("rem-other-wrap");
+    var syncOther = function () { other.hidden = curSel.value !== "other"; };
+    curSel.addEventListener("change", syncOther); syncOther();
+    copyButton($("rem-copy"), function () { return last ? "Subject: " + last.subject + "\n\n" + last.body : ""; });
+    copyButton($("rem-copy-body"), function () { return last ? last.body : ""; });
+  }
+
+  // ------------------------------------------------------------ follow-up schedule
+  var schForm = $("sch-form");
+  if (schForm) {
+    var schOut = $("sch-result"), schErr = $("sch-error");
+    var termsSel = $("sch-terms"), customWrap = $("sch-custom-wrap");
+    var syncCustom = function () { customWrap.hidden = termsSel.value !== "custom"; };
+    termsSel.addEventListener("change", syncCustom); syncCustom();
+    var current = null;
+    schForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      schErr.hidden = true;
+      var start = T.parseDate(val("sch-date"));
+      if (!start) return showError(schErr, "Enter the invoice date.");
+      var terms = termsSel.value === "custom" ? Number(val("sch-custom")) : Number(termsSel.value);
+      if (!isFinite(terms) || terms < 0 || terms > 365 || Math.floor(terms) !== terms) {
+        return showError(schErr, "Payment terms should be a whole number of days from 0 to 365.");
+      }
+      var s = T.followUpSchedule(start, terms);
+      current = { sched: s, label: val("sch-label") };
+      setText("sch-due", T.longDate(s.due));
+      var list = $("sch-list");
+      list.innerHTML = "";
+      s.steps.forEach(function (st) {
+        var li = document.createElement("li");
+        var when = document.createElement("strong");
+        when.textContent = T.longDate(st.date);
+        var title = document.createElement("span");
+        title.className = "sch-title";
+        title.textContent = st.title;
+        li.appendChild(when);
+        li.appendChild(document.createTextNode(" "));
+        li.appendChild(title);
+        if (st.tone) {
+          var tag = document.createElement("span");
+          tag.className = "tone tone-" + st.tone;
+          tag.textContent = st.tone;
+          li.appendChild(tag);
+        }
+        var p = document.createElement("p");
+        p.textContent = st.what;
+        li.appendChild(p);
+        list.appendChild(li);
+      });
+      reveal(schOut);
+    });
+    $("sch-ics").addEventListener("click", function () {
+      if (!current) return;
+      var text = T.scheduleIcs(current.sched, current.label);
+      var blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "invoice-follow-ups-" + T.iso(current.sched.due) + ".ics";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    });
+  }
+})();

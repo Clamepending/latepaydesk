@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import worker, { LIMITS, sha256Hex, repeatAfter7 } from "../src/index.js";
+import worker, { LIMITS, sha256Hex, repeatAfter7, cleanSource } from "../src/index.js";
 import { makeD1 } from "./d1shim.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -218,4 +218,35 @@ test("repeatAfter7 edge: exactly 7 days counts", () => {
 test("unknown API routes and methods are 404 JSON", async () => {
   assert.equal((await call(req("/api/nope"))).res.status, 404);
   assert.equal((await call(req("/api/waitlist"))).res.status, 404);
+});
+
+test("cleanSource keeps short ref tags and site paths, drops everything else", () => {
+  for (const ok of ["tool-late-fee-calculator", "newsletter", "yt-channel-2", "a".repeat(40), "/", "/templates/",
+    "/templates/how-to-ask-client-for-payment", "/tools/late-fee-calculator/"]) {
+    assert.equal(cleanSource(ok), ok, ok);
+  }
+  assert.equal(cleanSource("  tool-x  "), "tool-x");
+  for (const bad of ["a".repeat(41), "has space", "ref_under", "<script>", "x@example.com", "https://evil.example/",
+    "/path with space", "/" + "a".repeat(100), "", "caf\u00e9", 42, null, undefined, ["tool-x"], { a: 1 }]) {
+    assert.equal(cleanSource(bad), null, String(bad));
+  }
+});
+
+test("signups record a valid ref tag as the source", async () => {
+  const { res } = await signup("ref@example.com", { source: "tool-payment-reminder-generator" });
+  assert.equal(res.status, 200);
+  assert.equal(env.DB._raw.prepare("SELECT source FROM signups").get().source, "tool-payment-reminder-generator");
+});
+
+test("an invalid source is dropped but the signup still counts", async () => {
+  const { res, data } = await signup("badsrc@example.com", { source: "javascript:alert(1)" + "x".repeat(60) });
+  assert.equal(res.status, 200);
+  assert.equal(data.ok, true);
+  assert.equal(env.DB._raw.prepare("SELECT source FROM signups").get().source, null);
+});
+
+test("no-JS form posts keep a valid source too", async () => {
+  const { res } = await call(req("/api/waitlist", { method: "POST", body: { email: "formref@example.com", source: "tools-hub" }, form: true }));
+  assert.equal(res.status, 303);
+  assert.equal(env.DB._raw.prepare("SELECT source FROM signups").get().source, "tools-hub");
 });

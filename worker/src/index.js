@@ -3,12 +3,17 @@
 //
 // Privacy rules enforced here:
 // - The raw IP is never stored. Rate limiting uses SHA-256(IP_SALT + ":" + ip).
-// - Signups store email, optional "how do you invoice", source page and time. Nothing else.
+// - Signups store email, optional "how do you invoice", source (a page path or a short
+//   ref tag, validated) and time. Nothing else.
 // - Pings accept exactly four anonymous fields and reject anything else.
 
 const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[A-Za-z]{2,}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX32_RE = /^[a-f0-9]{32}$/;
+// A signup's source is either a short ref tag (?ref=newsletter, tool-late-fee-calculator)
+// or a same-site path (/templates/). Anything else is dropped, not stored.
+const REF_RE = /^[A-Za-z0-9-]{1,40}$/;
+const PATH_RE = /^\/[A-Za-z0-9\/_.-]{0,99}$/;
 const PING_FIELDS = ["install_id", "days_since_first_import", "promise_updates", "last_promise_dates"];
 
 // [max hits, window in ms] per salted IP hash.
@@ -108,6 +113,12 @@ function clean(v, max) {
   return s || null;
 }
 
+export function cleanSource(v) {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  return REF_RE.test(s) || PATH_RE.test(s) ? s : null;
+}
+
 async function waitlist(req, env, now) {
   if (originRejected(req, env)) return json(req, env, 403, { ok: false, error: "Origin not allowed." });
   const body = await readBody(req);
@@ -128,7 +139,7 @@ async function waitlist(req, env, now) {
     return json(req, env, 400, { ok: false, error: "Please enter a valid email address." });
   }
   const invoicing = clean(d.invoicing, 200);
-  const source = clean(d.source, 200);
+  const source = cleanSource(d.source);
   const created = new Date(now).toISOString();
 
   const res = await env.DB.prepare(

@@ -4,8 +4,10 @@
   "type": "module",
   "description": "Waitlist and opt-in ping API for Late Pay Desk (Cloudflare Worker + D1).",
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.js ../landing/test/*.test.mjs",
     "deploy": "wrangler deploy"
   },
-  "engines": { "node": ">=22.5" }
+  "engines": {
+    "node": ">=22.5"
+  }
 }

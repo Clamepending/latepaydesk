@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Reminder Email Generator (Free, Friendly to Final)</title>
+<meta name="description" content="Free payment reminder email generator for freelancers. Enter the client, invoice, amount and due date and get a subject line and email at the right tone: friendly, firm or final. No sign-up.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/tools/payment-reminder-generator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Payment Reminder Email Generator (Free, Friendly to Final)">
+<meta property="og:description" content="Free payment reminder email generator for freelancers. Enter the client, invoice, amount and due date and get a subject line and email at the right tone: friendly, firm or final. No sign-up.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/tools/payment-reminder-generator/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/templates/site.css">
+<script>document.documentElement.className += ' js';</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Late Pay Desk payment reminder email generator",
+  "url": "https://latepaydesk.vibe-research.net/tools/payment-reminder-generator/",
+  "description": "Drafts a payment reminder email (subject and body) at a friendly, firm or final tone chosen from days overdue, in the browser.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I write a payment reminder email?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Keep it short and specific: the invoice number, the amount, the due date and how to pay. Start friendly, assume it slipped, and give a clear next step. Get firmer with each reminder rather than starting harsh."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should the subject line of a payment reminder say?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Put the invoice number, the amount and the due date or days overdue in the subject, so the client (or their accounts team) can find the invoice without opening anything."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How long should I wait between payment reminders?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "About a week. That gives the client time to act, and it is the gap the Late Pay Desk CLI uses before it suggests the next reminder."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When should I send a final notice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "After at least one earlier reminder, usually when the invoice is more than about six weeks late or you have already sent two reminders. Only say you will take a next step you are actually prepared to take."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the 'Drafted with Late Pay Desk' line added automatically?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It is off unless you tick the box. Your email is yours."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this generator store or send my client's details?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The email is written in your browser. Nothing you type is sent to us or stored."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="mark" href="/">Late Pay Desk</a>
+<nav><a href="/tools/">Free tools</a> <a href="/templates/">Templates</a> <a href="/#cli">Free CLI</a> <a href="/#waitlist">Waitlist</a></nav>
+</header>
+<main class="tool">
+<p class="crumbs"><a href="/">Home</a> / <a href="/tools/">Free tools</a></p>
+<h1>Payment reminder email generator</h1>
+<div class="intro">
+<p>Fill in the invoice details and get a reminder email with a subject line, at the tone the invoice calls for. Change the tone if you know better, then copy it into your own email.</p>
+</div>
+<p class="small privacy-line">Runs in your browser. What you type is not sent to us, and nothing is saved. <a href="/privacy/">Privacy</a></p>
+<noscript><p class="noscript">This tool runs in your browser and needs JavaScript, which is turned off. Nothing you type would be sent anywhere, but nothing can be calculated either. The explanation below still works, and the <a href="/templates/">email templates</a> need no JavaScript.</p></noscript>
+<form class="tool-form" id="rem-form" novalidate>
+<fieldset>
+<legend>Who and what</legend>
+<div class="grid">
+<div class="field"><label for="rem-client">Client name</label><input id="rem-client" autocomplete="off" placeholder="Sam"></div>
+<div class="field"><label for="rem-sender">Your name</label><input id="rem-sender" autocomplete="off" placeholder="Alex Rivera"></div>
+<div class="field"><label for="rem-invoice">Invoice number</label><input id="rem-invoice" autocomplete="off" placeholder="INV-0042"></div>
+<div class="field"><label for="rem-amount">Amount owed</label><input id="rem-amount" inputmode="decimal" autocomplete="off" placeholder="1850.00" required></div>
+<div class="field"><label for="rem-currency">Currency</label><select id="rem-currency"><option value="USD" selected>USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option><option value="INR">INR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="SGD">SGD</option><option value="other">Other</option></select></div>
+<div class="field" id="rem-other-wrap"><label for="rem-currency-other">Currency code</label><input id="rem-currency-other" maxlength="3" autocomplete="off" placeholder="SEK"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Dates and history</legend>
+<div class="grid">
+<div class="field"><label for="rem-due">Due date</label><input id="rem-due" type="date" required></div>
+<div class="field"><label for="rem-today">Date you will send it</label><input id="rem-today" type="date" data-today required></div>
+<div class="field"><label for="rem-promise">Promised to pay by <span class="opt">(optional)</span></label><input id="rem-promise" type="date"></div>
+<div class="field"><label for="rem-sent">Reminders already sent</label><select id="rem-sent"><option value="0">None yet</option><option value="1">1</option><option value="2">2</option><option value="3">3 or more</option></select></div>
+<div class="field wide"><label for="rem-tone">Tone</label><select id="rem-tone"><option value="auto">Pick it for me (recommended)</option><option value="friendly">Friendly</option><option value="firm">Firm</option><option value="final">Final</option></select></div>
+</div>
+</fieldset>
+<p class="check"><input type="checkbox" id="rem-credit"> <label for="rem-credit">Add "Drafted with Late Pay Desk (free): latepaydesk.vibe-research.net"</label></p>
+<button class="btn-tool" type="submit">Write the reminder</button>
+<div id="rem-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="rem-result" hidden aria-labelledby="rem-result-h">
+<h2 id="rem-result-h">Your reminder <span id="rem-tone-tag" class="tone"></span></h2>
+<p class="small" id="rem-why"></p>
+<p class="tool-note" id="rem-note" hidden></p>
+<div class="email" aria-live="polite">
+<p class="subj"><span>Subject:</span> <span id="rem-subject" class="subj-text"></span></p>
+<pre id="rem-body"></pre>
+</div>
+<p class="btn-row"><button type="button" class="copy" id="rem-copy">Copy subject and email</button> <button type="button" class="copy" id="rem-copy-body">Copy email only</button></p>
+<p class="small">Read it once before sending, and add how to pay (a link or bank details) if the invoice does not already say.</p>
+<aside class="tool-cta">
+<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tool-payment-reminder-generator#waitlist">join the waitlist for the hosted version</a>.</p>
+</aside>
+</section>
+<section aria-labelledby="explain-h">
+<h2 id="explain-h">How the tone is picked</h2>
+<p>The generator uses the same ladder as the free Late Pay Desk CLI. It takes the higher of two rungs: one from how late the invoice is (friendly up to 21 days, firm from 22 to 45, final from 46) and one from how many reminders you have already sent (none: friendly, one: firm, two or more: final).</p>
+<p>If the client promised to pay by a date that has now passed, it goes up one rung and the email mentions the promise. It never picks final as your first reminder: with no earlier reminders it stops at firm. You can still choose any tone yourself.</p>
+<p>The firm email asks the client to confirm a payment date within 5 days. The final notice sets a pay-by date 7 days out and offers a payment plan.</p>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>How do I write a payment reminder email?</summary><p>Keep it short and specific: the invoice number, the amount, the due date and how to pay. Start friendly, assume it slipped, and give a clear next step. Get firmer with each reminder rather than starting harsh.</p></details>
+<details><summary>What should the subject line of a payment reminder say?</summary><p>Put the invoice number, the amount and the due date or days overdue in the subject, so the client (or their accounts team) can find the invoice without opening anything.</p></details>
+<details><summary>How long should I wait between payment reminders?</summary><p>About a week. That gives the client time to act, and it is the gap the Late Pay Desk CLI uses before it suggests the next reminder.</p></details>
+<details><summary>When should I send a final notice?</summary><p>After at least one earlier reminder, usually when the invoice is more than about six weeks late or you have already sent two reminders. Only say you will take a next step you are actually prepared to take.</p></details>
+<details><summary>Is the &#x27;Drafted with Late Pay Desk&#x27; line added automatically?</summary><p>No. It is off unless you tick the box. Your email is yours.</p></details>
+<details><summary>Does this generator store or send my client&#x27;s details?</summary><p>No. The email is written in your browser. Nothing you type is sent to us or stored.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">More free tools and templates</h2>
+<ul>
+<li><a href="/tools/late-fee-calculator/">Late fee calculator</a></li>
+<li><a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></li>
+<li><a href="/templates/payment-reminder-email-templates">Payment reminder email templates</a></li>
+<li><a href="/templates/how-to-ask-client-for-payment">How to ask a client for payment politely</a></li>
+<li><a href="/templates/missed-payment-promise-email">When a client misses a promised payment date</a></li>
+<li><a href="/templates/">All payment reminder templates</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p class="legal">These tools are general help with arithmetic and wording, not legal or tax advice. Rules on late fees, interest and debt collection differ by country and state. Charge only what your contract or invoice terms allow.</p>
+<p><a href="/tools/late-fee-calculator/">Late fee calculator</a> · <a href="/tools/payment-reminder-generator/">Payment reminder email generator</a> · <a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></p>
+<p>Late Pay Desk. A small independent tool, not affiliated with Anthropic or any accounting or payments company. <a href="/">Home</a> · <a href="/tools/">Free tools</a> · <a href="/templates/">Templates</a> · <a href="/privacy/">Privacy</a></p>
+<!-- Generated by landing/build.py from landing/tools_content.py. Edit that, not this file. -->
+</footer>
+</div>
+<script src="/tools/tools.js"></script>
+<script src="/tools/tools-ui.js"></script>
+</body>
+</html>

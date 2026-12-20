@@ -4,6 +4,7 @@
 **Operator:** Mark Ogata, California, United States
 **Contact:** freshstream31@mail.grokbot.com
 **Effective date:** December 19, 2026
+**Updated:** December 19, 2026
 
 This policy explains what information Late Pay Desk handles, where it is kept, and who can see it. In short: the current version runs on your own computer and does not send us anything.
 
@@ -61,6 +62,8 @@ The site is static pages and a small API served by Cloudflare Workers, on `latep
 
 Our own code never stores your IP address. To stop abuse of the waitlist and ping forms, it stores a one-way salted SHA-256 hash of the IP address with a counter for the current 10 to 60 minute window. Old windows are deleted automatically.
 
+The free tools run in your browser; what you type is not sent to us. The calculator, reminder generator and follow-up schedule (under `/tools/`) work out their results with JavaScript on your device, make no network requests with your entries, and do not save them.
+
 The site sets no cookies and runs no analytics. If that ever changes, this section will be updated first.
 
 ## 5. The waitlist
@@ -69,7 +72,7 @@ If you join the waitlist, we store:
 
 - **your email address**;
 - **your answer to "How do you invoice today?"**, if you give one;
-- **the page you signed up from** (for example `/templates/`);
+- **the page or link tag you signed up from** (for example `/templates/`, or a short tag such as `tool-late-fee-calculator` when you came from a free tool or from a link carrying `?ref=`). Only letters, digits, dashes and simple page paths are kept; anything else is dropped;
 - **the date and time** you signed up.
 
 We use it to send you one note when the hosted version and its trial open, as promised on the sign-up form, and to count signups. We do not sell it or share it for anyone else's marketing.

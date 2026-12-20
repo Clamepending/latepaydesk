@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Follow-up Schedule: When to Send Each Payment Reminder</title>
+<meta name="description" content="Free invoice follow-up schedule. Enter the invoice date and terms (net 7, 14, 30, 60 or custom) to get the date for each payment reminder, and download them as an .ics calendar file.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/tools/invoice-follow-up-schedule/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Invoice Follow-up Schedule: When to Send Each Payment Reminder">
+<meta property="og:description" content="Free invoice follow-up schedule. Enter the invoice date and terms (net 7, 14, 30, 60 or custom) to get the date for each payment reminder, and download them as an .ics calendar file.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/tools/invoice-follow-up-schedule/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/templates/site.css">
+<script>document.documentElement.className += ' js';</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Late Pay Desk invoice follow-up schedule",
+  "url": "https://latepaydesk.vibe-research.net/tools/invoice-follow-up-schedule/",
+  "description": "Builds a payment reminder schedule from an invoice date and payment terms and exports it as an .ics calendar file, in the browser.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "When should I follow up on an unpaid invoice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The day after it is due, with a friendly reminder. If there is no reply, follow up about a week later in a firmer tone, and send a final notice a week after that."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does net 30 mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Payment is due 30 days after the invoice date. Net 7, net 14 and net 60 work the same way. If your invoice says something else, such as 30 days from receipt, use the custom option and count from the date that applies."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I add the reminders to my calendar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Download the .ics file and open it, or import it in Google Calendar (Settings, Import and export), Apple Calendar (File, Import) or Outlook (Add calendar, Upload from file)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I send a reminder before the invoice is due?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is optional. A short heads-up a few days before helps with clients who pay late because the invoice got buried. Skip it for clients who always pay on time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is anything uploaded when I make the calendar file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The file is generated in your browser and saved straight to your device."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="mark" href="/">Late Pay Desk</a>
+<nav><a href="/tools/">Free tools</a> <a href="/templates/">Templates</a> <a href="/#cli">Free CLI</a> <a href="/#waitlist">Waitlist</a></nav>
+</header>
+<main class="tool">
+<p class="crumbs"><a href="/">Home</a> / <a href="/tools/">Free tools</a></p>
+<h1>Invoice follow-up schedule</h1>
+<div class="intro">
+<p>Enter the invoice date and the payment terms. You get the date to send each reminder, from a heads-up before the due date to the final notice, and a calendar file to import into Google Calendar, Apple Calendar or Outlook.</p>
+</div>
+<p class="small privacy-line">Runs in your browser. What you type is not sent to us, and nothing is saved. <a href="/privacy/">Privacy</a></p>
+<noscript><p class="noscript">This tool runs in your browser and needs JavaScript, which is turned off. Nothing you type would be sent anywhere, but nothing can be calculated either. The explanation below still works, and the <a href="/templates/">email templates</a> need no JavaScript.</p></noscript>
+<form class="tool-form" id="sch-form" novalidate>
+<fieldset>
+<legend>The invoice</legend>
+<div class="grid">
+<div class="field"><label for="sch-date">Invoice date</label><input id="sch-date" type="date" data-today required></div>
+<div class="field"><label for="sch-terms">Payment terms</label><select id="sch-terms"><option value="7">Net 7</option><option value="14">Net 14</option><option value="30" selected>Net 30</option><option value="60">Net 60</option><option value="0">Due on receipt</option><option value="custom">Custom number of days</option></select></div>
+<div class="field" id="sch-custom-wrap"><label for="sch-custom">Days until due</label><input id="sch-custom" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="45"></div>
+<div class="field wide"><label for="sch-label">Invoice number or client <span class="opt">(optional, for the calendar titles)</span></label><input id="sch-label" autocomplete="off" placeholder="INV-0042 Acme"></div>
+</div>
+</fieldset>
+<button class="btn-tool" type="submit">Build the schedule</button>
+<div id="sch-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="sch-result" hidden aria-labelledby="sch-result-h">
+<h2 id="sch-result-h">Your follow-up dates</h2>
+<p>Due date: <strong id="sch-due"></strong></p>
+<ol class="schedule" id="sch-list"></ol>
+<p class="btn-row"><button type="button" class="copy" id="sch-ics">Download calendar file (.ics)</button></p>
+<p class="small">All-day reminders for you only. The file is made in your browser. When the client pays, delete the rest.</p>
+<aside class="tool-cta">
+<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tool-invoice-follow-up-schedule#waitlist">join the waitlist for the hosted version</a>.</p>
+</aside>
+</section>
+<section aria-labelledby="explain-h">
+<h2 id="explain-h">How the schedule works</h2>
+<p>The due date is the invoice date plus the payment terms (net 30 means 30 days after the invoice date).</p>
+<p>If the terms are 7 days or longer, the first entry is an optional heads-up 3 days before the due date. Then, if the money has not arrived: a friendly reminder the day after the due date, a firm one a week later, and a final notice a week after that. The last entry is the pay-by date the final notice sets.</p>
+<p>These are the dates the free Late Pay Desk CLI would suggest if nothing changes. When the client pays, delete the rest. If they promise a date, hold off until the day after it, then pick the ladder up again.</p>
+<p>The calendar file is made in your browser. The events are all-day reminders for you, not invitations, and nobody else is added to them.</p>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>When should I follow up on an unpaid invoice?</summary><p>The day after it is due, with a friendly reminder. If there is no reply, follow up about a week later in a firmer tone, and send a final notice a week after that.</p></details>
+<details><summary>What does net 30 mean?</summary><p>Payment is due 30 days after the invoice date. Net 7, net 14 and net 60 work the same way. If your invoice says something else, such as 30 days from receipt, use the custom option and count from the date that applies.</p></details>
+<details><summary>How do I add the reminders to my calendar?</summary><p>Download the .ics file and open it, or import it in Google Calendar (Settings, Import and export), Apple Calendar (File, Import) or Outlook (Add calendar, Upload from file).</p></details>
+<details><summary>Should I send a reminder before the invoice is due?</summary><p>It is optional. A short heads-up a few days before helps with clients who pay late because the invoice got buried. Skip it for clients who always pay on time.</p></details>
+<details><summary>Is anything uploaded when I make the calendar file?</summary><p>No. The file is generated in your browser and saved straight to your device.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">More free tools and templates</h2>
+<ul>
+<li><a href="/tools/late-fee-calculator/">Late fee calculator</a></li>
+<li><a href="/tools/payment-reminder-generator/">Payment reminder email generator</a></li>
+<li><a href="/templates/payment-reminder-email-templates">Payment reminder email templates</a></li>
+<li><a href="/templates/partial-payment-follow-up-email">Partial payment received: follow-up emails</a></li>
+<li><a href="/templates/">All payment reminder templates</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p class="legal">These tools are general help with arithmetic and wording, not legal or tax advice. Rules on late fees, interest and debt collection differ by country and state. Charge only what your contract or invoice terms allow.</p>
+<p><a href="/tools/late-fee-calculator/">Late fee calculator</a> · <a href="/tools/payment-reminder-generator/">Payment reminder email generator</a> · <a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></p>
+<p>Late Pay Desk. A small independent tool, not affiliated with Anthropic or any accounting or payments company. <a href="/">Home</a> · <a href="/tools/">Free tools</a> · <a href="/templates/">Templates</a> · <a href="/privacy/">Privacy</a></p>
+<!-- Generated by landing/build.py from landing/tools_content.py. Edit that, not this file. -->
+</footer>
+</div>
+<script src="/tools/tools.js"></script>
+<script src="/tools/tools-ui.js"></script>
+</body>
+</html>
