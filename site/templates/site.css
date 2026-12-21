@@ -73,6 +73,11 @@ button.copy {
   background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;
 }
 button.copy:hover { background: var(--ink); color: var(--white); }
+a.copy {
+  display: inline-block; margin-top: 12px; font: 600 15px/1 var(--sans); padding: 10px 14px; text-decoration: none;
+  background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;
+}
+a.copy:hover { background: var(--ink); color: var(--white); }
 
 .faq details { border-bottom: 1px solid var(--rule); padding: 12px 0; }
 .faq summary { cursor: pointer; font: 700 17.5px/1.35 var(--slab); }
@@ -141,6 +146,13 @@ ol.schedule .sch-title { font-weight: 400; }
 .tool-cta p { margin: 0; }
 .tool-cta a { color: #d6defa; }
 main.tool section:not(.tool-result) > h2 { margin-top: 44px; }
+.share { margin: 28px 0 0; background: var(--white); border: 2px dashed var(--ink); padding: 16px 18px; }
+.share h2 { margin: 0 0 8px; }
+.share-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.share-row input { flex: 1 1 260px; min-width: 0; font: 15px var(--sans); padding: 10px 11px; border: 2px solid var(--ink); border-radius: 3px; background: var(--white); color: var(--ink); }
+.share-row button.copy { margin-top: 0; }
+html:not(.js) .share-row button { display: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 600px) {
   body { font-size: 16.5px; }

@@ -489,6 +489,105 @@
     return { ok: true, lines: lines, block: "Payment terms\n" + lines.join("\n"), oneLine: oneLine };
   }
 
+  // ---------------------------------------------------------------- demand letter
+
+  /* The one next step the letter says the sender will take if the deadline
+   * passes. The user picks exactly one; the letter states nothing else.
+   * No court limits, fees or interest rules are stated: they vary by place. */
+  var DEMAND_STEPS = {
+    "small-claims": "file a claim in small claims court to recover the amount due",
+    collections: "refer the amount due to a collection agency",
+    pause: "pause all further work for you until the account is paid in full",
+  };
+  var DEMAND_DEADLINE_DAYS = 10;
+
+  /* o: sender (your name), business (optional), client, clientEmail (optional),
+   * invoiceNo, amountMinor, currency, due, today (letter date), deadline (date),
+   * finalNotice (date of the final notice sent, or null),
+   * fee: null or { flatMinor, pctPerMonth, method } (the contract late fee, worked
+   * out with lateFee() as of the letter date, no grace period),
+   * methods (keys of METHOD_LABELS), otherMethods (text), payDetails (text),
+   * step (a key of DEMAND_STEPS).
+   * Returns { ok: true, subject, letter, daysOverdue, feeMinor, totalMinor, warnings }
+   * or { ok: false, error }. */
+  function demandLetter(o) {
+    var d = daysBetween(o.due, o.today);
+    if (d < 1) return { ok: false, error: "A demand letter is for an invoice that is already overdue. Check the due date and the letter date." };
+    if (!DEMAND_STEPS[o.step]) return { ok: false, error: "Choose the next step you will take if the invoice is still unpaid." };
+    var cur = o.currency;
+    var fee = null;
+    if (o.fee && (o.fee.flatMinor || o.fee.pctPerMonth)) {
+      var fo = { amountMinor: o.amountMinor, currency: cur, due: o.due, today: o.today,
+        flatMinor: o.fee.flatMinor || 0, pctPerMonth: o.fee.pctPerMonth || 0, graceDays: 0,
+        method: o.fee.method === "months" ? "months" : "daily" };
+      var fr = lateFee(fo);
+      if (fr.feeMinor > 0) fee = { minor: fr.feeMinor, text: rateText(fo) };
+    }
+    var feeMinor = fee ? fee.minor : 0;
+    var total = o.amountMinor + feeMinor;
+    var no = String(o.invoiceNo || "").trim() || "[invoice number]";
+    var sender = String(o.sender || "").trim() || "[Your name]";
+    var biz = String(o.business || "").trim();
+    var client = String(o.client || "").trim() || "[Client name]";
+    var amt = formatMoney(o.amountMinor, cur);
+    var tot = formatMoney(total, cur);
+    var deadline = longDate(o.deadline);
+
+    var subject = "Formal demand for payment: invoice " + no + " (" + tot + " due by " + deadline + ")";
+
+    var opening = "This letter is a formal demand for payment of invoice " + no + " for " + amt +
+      ", which was due on " + longDate(o.due) + " and is now " + plural(d, "day") + " overdue.";
+    opening += o.finalNotice
+      ? " I sent a final notice about it on " + longDate(o.finalNotice) + " and have not received payment."
+      : " My earlier reminders about it have not resulted in payment.";
+
+    var parts = [biz ? sender + "\n" + biz : sender, longDate(o.today), client,
+      "Re: Formal demand for payment of invoice " + no + " (" + tot + ")",
+      "Dear " + client + ",", opening];
+    if (fee) {
+      parts.push("Under the payment terms we agreed (" + fee.text + "), a late fee of " +
+        formatMoney(fee.minor, cur) + " applies as of the date of this letter.");
+      parts.push("Amount due:\n- Invoice " + no + ": " + amt + "\n- Late fee to " + longDate(o.today) + ": " +
+        formatMoney(fee.minor, cur) + "\n- Total due: " + tot);
+    }
+    var methods = METHOD_ORDER.filter(function (k) { return (o.methods || []).indexOf(k) >= 0; })
+      .map(function (k) { return METHOD_LABELS[k]; });
+    String(o.otherMethods || "").split(/[,;\n]+/).forEach(function (x) {
+      x = x.trim();
+      if (x && methods.indexOf(x) < 0) methods.push(x);
+    });
+    var pay = "Please pay " + tot + " in full by " + deadline + ".";
+    if (methods.length) pay += " You can pay by " + joinList(methods) + ".";
+    var details = String(o.payDetails || "").trim();
+    if (details) pay += " " + (/[.!?]$/.test(details) ? details : details + ".");
+    pay += " Please include invoice number " + no + " with your payment.";
+    parts.push(pay);
+    parts.push("If full payment is not received by " + deadline + ", I intend to " + DEMAND_STEPS[o.step] + ".");
+    parts.push("I would prefer to settle this without taking that step. If you believe any part of this " +
+      "amount is wrong, or you want to propose a payment date, reply in writing before " + deadline + ".");
+    parts.push("Sincerely,\n" + sender + (biz ? "\n" + biz : ""));
+    var letter = parts.join("\n\n") + "\n";
+
+    var warnings = [];
+    var gap = daysBetween(o.today, o.deadline);
+    if (gap < 1) warnings.push("The payment deadline is not after the letter date. Give the client a reasonable number of days to pay.");
+    else if (gap < 7) warnings.push("The deadline is less than a week away. A short deadline can be hard for a client's accounts team to meet; 10 days is the default here.");
+    if (!o.finalNotice) warnings.push("A demand letter usually follows a final notice. If you have not sent one yet, consider sending a final notice first.");
+    return { ok: true, subject: subject, letter: letter, daysOverdue: d, feeMinor: feeMinor,
+      totalMinor: total, warnings: warnings };
+  }
+
+  /* A mailto: link that opens the user's own mail client with the letter filled
+   * in. The site never sends anything itself. The address is used only when it
+   * looks like one address (no commas, spaces or query characters). */
+  function mailtoLink(to, subject, body) {
+    var addr = String(to || "").trim();
+    if (!/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(addr)) addr = "";
+    return "mailto:" + (addr ? encodeURIComponent(addr).replace(/%40/g, "@") : "") +
+      "?subject=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(String(body).replace(/\r?\n/g, "\r\n"));
+  }
+
   // ---------------------------------------------------------------- ref
 
   // A ?ref= value worth passing on: letters, digits and dashes, at most 40.
@@ -506,6 +605,8 @@
     joinList: joinList, splitInvoices: splitInvoices,
     NEXT_STEPS: NEXT_STEPS, finalNoticeLetter: finalNoticeLetter,
     METHOD_LABELS: METHOD_LABELS, paymentTerms: paymentTerms,
+    DEMAND_STEPS: DEMAND_STEPS, DEMAND_DEADLINE_DAYS: DEMAND_DEADLINE_DAYS,
+    demandLetter: demandLetter, mailtoLink: mailtoLink,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.LPDTools = api;

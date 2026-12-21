@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://latepaydesk.vibe-research.net/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/templates/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/tools/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/templates/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://latepaydesk.vibe-research.net/privacy/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://latepaydesk.vibe-research.net/templates/payment-reminder-email-templates</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://latepaydesk.vibe-research.net/templates/how-to-ask-client-for-payment</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://latepaydesk.vibe-research.net/templates/overdue-invoice-email-template</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://latepaydesk.vibe-research.net/templates/missed-payment-promise-email</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://latepaydesk.vibe-research.net/templates/partial-payment-follow-up-email</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/tools/late-fee-calculator/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/tools/payment-reminder-generator/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/tools/invoice-follow-up-schedule/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/tools/final-notice-letter/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://latepaydesk.vibe-research.net/tools/payment-terms-generator/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/late-fee-calculator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/payment-reminder-generator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/invoice-follow-up-schedule/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/final-notice-letter/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/demand-letter-generator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://latepaydesk.vibe-research.net/tools/payment-terms-generator/</loc><lastmod>2026-12-21</lastmod></url>
 </urlset>

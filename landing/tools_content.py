@@ -12,16 +12,17 @@ TOOLS_LEGAL_NOTE = (
 )
 
 HUB = {
-    "title": "Free Invoice Tools for Freelancers: Late Fee, Reminders, Final Notice, Payment Terms",
+    "title": "Free Invoice Tools for Freelancers: Late Fee, Reminders, Final Notice, Demand Letter",
     "description": (
         "Free, no-signup tools for getting paid: a late fee calculator, a payment reminder email "
-        "generator, an invoice follow-up schedule, a final payment notice letter and invoice "
-        "payment terms wording. Runs in your browser."
+        "generator, an invoice follow-up schedule, a final payment notice letter, a demand letter "
+        "for unpaid invoices and invoice payment terms wording. Runs in your browser."
     ),
     "h1": "Free tools for chasing unpaid invoices",
     "intro": [
-        "Five small tools for getting paid: set clear payment terms before the work starts, then "
-        "chase politely when an invoice goes quiet. No sign-up, nothing to install, and nothing "
+        "Six small tools for getting paid: set clear payment terms before the work starts, then "
+        "chase politely when an invoice goes quiet, up to a formal demand letter if it comes to "
+        "that. No sign-up, nothing to install, and nothing "
         "you type leaves your browser.",
     ],
     "faq": [
@@ -243,6 +244,10 @@ TOOLS = [
             "The wording matches the final tone of the free Late Pay Desk CLI and the "
             "<a href=\"/templates/payment-reminder-email-templates\">final reminder template</a>, so "
             "it reads as the natural last step after a friendly and a firm reminder.",
+            "<strong>Next step if the pay-by date passes:</strong> the "
+            "<a href=\"/tools/demand-letter-generator/\">demand letter generator</a> writes a "
+            "formal demand for payment with the late fee, a payment deadline and the one step "
+            "you will take next.",
         ],
         "faq": [
             ("What is a final notice before collections?",
@@ -270,6 +275,81 @@ TOOLS = [
         ],
         "related_templates": ["payment-reminder-email-templates", "overdue-invoice-email-template",
                               "missed-payment-promise-email"],
+    },
+    {
+        "slug": "demand-letter-generator",
+        "ref": "tool-demand-letter",
+        "share_ref": "share-demand-letter",
+        "short": "Demand letter for unpaid invoices",
+        "card": "The formal step after a final notice: a demand for payment with the amount, any "
+                "contract late fee, a payment deadline and the one next step you choose.",
+        "title": "Demand Letter for Unpaid Invoice: Free Generator for Freelancers",
+        "description": (
+            "Free demand letter generator for unpaid freelance invoices. Enter the client, "
+            "invoice, amount and due date, add your contract late fee, set a deadline and choose "
+            "your next step. Copy, download or open it in your email. No sign-up."
+        ),
+        "h1": "Demand letter generator for unpaid invoices",
+        "intro": [
+            "When a final notice has passed with no payment, a demand letter puts your claim in "
+            "writing one last time: what is owed, by when, and what you will do next. Fill in "
+            "the invoice, choose your next step, and get a firm, polite letter to send from your "
+            "own email or by post.",
+        ],
+        "app_name": "Late Pay Desk demand letter generator",
+        "app_desc": "Drafts a formal demand for payment letter for an unpaid freelance invoice, "
+                    "with days overdue, an optional contract late fee, a payment deadline and one "
+                    "next step chosen by the user, in the browser.",
+        "explainer_title": "How a demand letter differs from a final notice",
+        "explainer": [
+            "<strong>A final notice is still a reminder.</strong> It sets one last pay-by date and "
+            "keeps the tone of your earlier emails. If you have not sent one yet, start with the "
+            "<a href=\"/tools/final-notice-letter/\">final payment notice letter</a>.",
+            "<strong>A demand letter is the formal record.</strong> It is written to be read by "
+            "someone other than your client too, such as a court clerk or a collection agency. "
+            "So it states every fact in one place: the invoice, the original due date, the days "
+            "overdue, the date of your final notice, any late fee and the total now due.",
+            "<strong>The late fee comes from your contract.</strong> If your agreement sets a flat "
+            "fee or a monthly percentage, enter it and the letter adds the fee to date, worked out "
+            "the same way as the <a href=\"/tools/late-fee-calculator/\">late fee calculator</a> "
+            "(simple interest, never compounded). Leave it blank if your contract has no late fee.",
+            "<strong>One deadline, one next step.</strong> The deadline defaults to 10 days after "
+            "the letter. You pick the single step you will take if it passes: a small claims "
+            "filing, a collection agency, or pausing work. Only choose a step you are ready and "
+            "allowed to take.",
+            "<strong>It stays polite.</strong> The letter invites the client to dispute the amount "
+            "or propose a payment date in writing. Firm and calm reads better to everyone who may "
+            "see it later.",
+            "<strong>Not legal advice.</strong> Small claims limits and late fee rules vary by "
+            "state and country, so this tool does not state any. Check your local rules before "
+            "you send the letter.",
+        ],
+        "faq": [
+            ("What is a demand letter for an unpaid invoice?",
+             "It is a formal written request for payment of a debt, sent after your reminders and "
+             "final notice have not worked. It sets out what is owed and why, gives a deadline, "
+             "and says what you will do if the deadline passes."),
+            ("When should I send a demand letter instead of another reminder?",
+             "After a final notice whose pay-by date has passed, when you are ready to take a "
+             "further step such as small claims or a collection agency. Sending one as a first "
+             "message can damage a relationship over what may be a simple oversight."),
+            ("How long should I give the client to pay?",
+             "Ten days is the default here. Give enough time for a business to process a "
+             "payment, and allow for postage if you send the letter by mail."),
+            ("Can I add a late fee to a demand letter?",
+             "Only if your contract or invoice terms set one. Enter the fee your agreement states "
+             "and the letter adds the amount to date. Late fee rules vary by state and country; "
+             "check your local rules."),
+            ("Do I need a lawyer to send a demand letter?",
+             "Many freelancers send their own. This tool is not legal advice, and if the amount "
+             "is large or the client disputes the work, talking to a local lawyer or legal aid "
+             "service may be worth it."),
+            ("Does this site send the letter or store my details?",
+             "No. The letter is written in your browser. The email button only opens your own "
+             "mail app with the letter filled in, and you decide whether to send it. Nothing you "
+             "type is sent to us or stored."),
+        ],
+        "related_templates": ["overdue-invoice-email-template", "payment-reminder-email-templates"],
     },
     {
         "slug": "payment-terms-generator",
@@ -351,6 +431,18 @@ FINAL_NOTICE_STEPS = [
 FINAL_NOTICE_NOTE = (
     "This is not legal advice. Only state consequences you are prepared and allowed to follow "
     "through on."
+)
+
+# Next steps for the demand letter: (key in tools.js DEMAND_STEPS, radio label).
+DEMAND_STEPS = [
+    ("small-claims", "File a claim in small claims court"),
+    ("collections", "Refer the debt to a collection agency"),
+    ("pause", "Pause all further work until it is paid"),
+]
+
+DEMAND_NOTE = (
+    "Not legal advice; small claims limits and late fee rules vary by state and country; "
+    "check your local rules."
 )
 
 # Payment methods for the payment terms generator: (key in tools.js METHOD_LABELS, label).

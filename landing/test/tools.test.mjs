@@ -423,3 +423,162 @@ test("the new tool pages are built, linked and in the sitemap", () => {
   const fin = readFileSync(join(SITE, "tools", "final-notice-letter", "index.html"), "utf8");
   assert.ok(fin.includes("This is not legal advice. Only state consequences you are prepared and allowed to follow through on."));
 });
+
+// ------------------------------------------------------------------ demand letter
+
+const dmd = {
+  sender: "Alex Rivera", business: "Rivera Design", client: "Acme Ltd", invoiceNo: "INV-0042",
+  amountMinor: 185000, currency: "USD", due: D("2026-11-01"), today: D("2026-12-20"),
+  deadline: D("2026-12-30"), finalNotice: D("2026-12-10"), fee: null,
+  methods: ["bank"], otherMethods: "", payDetails: "", step: "small-claims",
+};
+
+test("demand letter: facts, deadline, one next step, polite close", () => {
+  const r = T.demandLetter(dmd);
+  assert.equal(r.ok, true);
+  assert.equal(r.daysOverdue, 49);
+  assert.equal(r.feeMinor, 0);
+  assert.equal(r.subject, "Formal demand for payment: invoice INV-0042 ($1,850.00 due by December 30, 2026)");
+  assert.equal(r.letter,
+    "Alex Rivera\nRivera Design\n\nDecember 20, 2026\n\nAcme Ltd\n\n" +
+    "Re: Formal demand for payment of invoice INV-0042 ($1,850.00)\n\nDear Acme Ltd,\n\n" +
+    "This letter is a formal demand for payment of invoice INV-0042 for $1,850.00, which was due on " +
+    "November 1, 2026 and is now 49 days overdue. I sent a final notice about it on December 10, 2026 " +
+    "and have not received payment.\n\n" +
+    "Please pay $1,850.00 in full by December 30, 2026. You can pay by bank transfer. " +
+    "Please include invoice number INV-0042 with your payment.\n\n" +
+    "If full payment is not received by December 30, 2026, I intend to file a claim in small claims " +
+    "court to recover the amount due.\n\n" +
+    "I would prefer to settle this without taking that step. If you believe any part of this amount is " +
+    "wrong, or you want to propose a payment date, reply in writing before December 30, 2026.\n\n" +
+    "Sincerely,\nAlex Rivera\nRivera Design\n");
+  assert.deepEqual(r.warnings, []);
+});
+
+test("demand letter states only the chosen step and requires one", () => {
+  const steps = { "small-claims": /small claims/, collections: /collection agency/, pause: /pause all further work/ };
+  for (const [k, re] of Object.entries(steps)) {
+    const letter = T.demandLetter({ ...dmd, step: k }).letter;
+    assert.match(letter, re);
+    for (const [k2, re2] of Object.entries(steps)) if (k2 !== k) assert.doesNotMatch(letter, re2, k + " vs " + k2);
+  }
+  assert.equal(T.demandLetter({ ...dmd, step: "" }).ok, false);
+  assert.equal(T.demandLetter({ ...dmd, step: "lawsuit" }).ok, false);
+});
+
+test("demand letter reuses the late fee calculator for the fee and total", () => {
+  const fee = { flatMinor: 2500, pctPerMonth: 1.5, method: "daily" };
+  const r = T.demandLetter({ ...dmd, fee });
+  const calc = T.lateFee({ amountMinor: 185000, currency: "USD", due: dmd.due, today: dmd.today,
+    flatMinor: 2500, pctPerMonth: 1.5, graceDays: 0, method: "daily" });
+  assert.equal(r.feeMinor, calc.feeMinor);
+  assert.equal(r.totalMinor, calc.totalMinor);
+  const tot = T.formatMoney(calc.totalMinor, "USD");
+  assert.match(r.letter, new RegExp("Under the payment terms we agreed \\(a flat fee of \\$25\\.00 plus 1\\.5% per month, counted by the day\\), a late fee of " +
+    T.formatMoney(calc.feeMinor, "USD").replace(/[$.]/g, "\\$&") + " applies as of the date of this letter\\."));
+  assert.ok(r.letter.includes("Amount due:\n- Invoice INV-0042: $1,850.00\n- Late fee to December 20, 2026: " +
+    T.formatMoney(calc.feeMinor, "USD") + "\n- Total due: " + tot + "\n\n"));
+  assert.ok(r.letter.includes("Please pay " + tot + " in full by December 30, 2026."));
+  assert.ok(r.subject.includes("(" + tot + " due by"));
+  // No fee entered, or a fee that rounds to nothing: no fee lines at all.
+  assert.doesNotMatch(T.demandLetter(dmd).letter, /late fee|Amount due:/i);
+  assert.doesNotMatch(T.demandLetter({ ...dmd, fee: { flatMinor: 0, pctPerMonth: 0 } }).letter, /late fee/i);
+  const months = T.demandLetter({ ...dmd, fee: { pctPerMonth: 2, method: "months" } });
+  assert.equal(months.feeMinor, Math.round(185000 * 0.02 * 1));
+});
+
+test("demand letter: methods, details, placeholders, no business name", () => {
+  const r = T.demandLetter({ ...dmd, business: "", methods: ["paypal", "bank", "nope"],
+    otherMethods: "Wise, PayPal", payDetails: "Bank details are on the invoice" });
+  assert.ok(r.letter.startsWith("Alex Rivera\n\nDecember 20, 2026"));
+  assert.ok(r.letter.endsWith("Sincerely,\nAlex Rivera\n"));
+  assert.match(r.letter, /You can pay by bank transfer, PayPal and Wise\. Bank details are on the invoice\. Please include/);
+  const blank = T.demandLetter({ ...dmd, sender: " ", business: "", client: "", invoiceNo: "", methods: [] });
+  assert.ok(blank.letter.startsWith("[Your name]\n\n"));
+  assert.match(blank.letter, /Dear \[Client name\],/);
+  assert.match(blank.subject, /invoice \[invoice number\]/);
+  assert.doesNotMatch(blank.letter, /You can pay by/);
+});
+
+test("demand letter: must be overdue; warns on short deadline and missing final notice", () => {
+  assert.equal(T.demandLetter({ ...dmd, today: D("2026-11-01") }).ok, false);
+  const one = T.demandLetter({ ...dmd, today: D("2026-11-02"), deadline: D("2026-11-12") });
+  assert.equal(one.ok, true);
+  assert.match(one.letter, /is now 1 day overdue/);
+  const noFinal = T.demandLetter({ ...dmd, finalNotice: null });
+  assert.match(noFinal.letter, /My earlier reminders about it have not resulted in payment\./);
+  assert.equal(noFinal.warnings.length, 1);
+  assert.equal(T.demandLetter({ ...dmd, deadline: D("2026-12-23") }).warnings.length, 1);
+  assert.match(T.demandLetter({ ...dmd, deadline: D("2026-12-20") }).warnings[0], /not after the letter date/);
+  assert.equal(T.DEMAND_DEADLINE_DAYS, 10);
+});
+
+test("demand letter never states legal limits, rates or em dashes", () => {
+  for (const step of Object.keys(T.DEMAND_STEPS)) {
+    const r = T.demandLetter({ ...dmd, step, fee: { flatMinor: 2500, pctPerMonth: 1 } });
+    assert.doesNotMatch(r.letter + r.subject, /\u2014|\u2013/);
+    assert.doesNotMatch(r.letter, /statute|legal limit|maximum|attorney|lawyer|\bsue\b/i);
+  }
+});
+
+test("mailtoLink only opens the user's mail client with the letter filled in", () => {
+  const r = T.demandLetter(dmd);
+  const m = T.mailtoLink("accounts@acme.example", r.subject, r.letter);
+  assert.ok(m.startsWith("mailto:accounts@acme.example?subject="));
+  const q = new URLSearchParams(m.slice(m.indexOf("?") + 1));
+  assert.equal(q.get("subject"), r.subject);
+  assert.equal(q.get("body"), r.letter.replace(/\n/g, "\r\n"));
+  assert.doesNotMatch(m, /[\s\n]/, "fully encoded");
+  // Blank or odd addresses are left out rather than injected.
+  assert.ok(T.mailtoLink("", "s", "b").startsWith("mailto:?subject=s"));
+  assert.ok(T.mailtoLink("a@b.example?cc=x@y.example", "s", "b").startsWith("mailto:?subject="));
+  assert.ok(T.mailtoLink("a@b.example, c@d.example", "s", "b").startsWith("mailto:?subject="));
+});
+
+test("the demand letter page is built, linked, shareable and in the sitemap", () => {
+  const slug = "demand-letter-generator";
+  const page = readFileSync(join(SITE, "tools", slug, "index.html"), "utf8");
+  const sitemap = readFileSync(join(SITE, "sitemap.xml"), "utf8");
+  const hub = readFileSync(join(SITE, "tools", "index.html"), "utf8");
+  const home = readFileSync(join(SITE, "index.html"), "utf8");
+  const tplIndex = readFileSync(join(SITE, "templates", "index.html"), "utf8");
+  const finPage = readFileSync(join(SITE, "tools", "final-notice-letter", "index.html"), "utf8");
+  assert.match(sitemap, /<loc>https:\/\/latepaydesk\.vibe-research\.net\/tools\/demand-letter-generator\/<\/loc>\s*<lastmod>2026-12-21<\/lastmod>/);
+  assert.ok(hub.includes(`href="/tools/${slug}/"`));
+  assert.ok(home.includes(`href="tools/${slug}/"`));
+  assert.ok(tplIndex.includes(`href="../tools/${slug}/"`));
+  assert.match(finPage, /Next step: if the pay-by date passes with no payment, <a href="\/tools\/demand-letter-generator\/">/);
+  // Ref tags: the CTA uses tool-demand-letter; the share link uses share-demand-letter.
+  assert.ok(page.includes('href="/?ref=tool-demand-letter#waitlist"'));
+  assert.doesNotMatch(page, /ref=tool-demand-letter-generator/);
+  assert.ok(page.includes('value="https://latepaydesk.vibe-research.net/tools/demand-letter-generator/?ref=share-demand-letter"'));
+  assert.match(page, /Share this free tool/);
+  assert.equal(T.cleanRef("tool-demand-letter"), "tool-demand-letter");
+  assert.equal(T.cleanRef("share-demand-letter"), "share-demand-letter");
+  // Disclaimer, structured data, no em dashes, only our own scripts, no cookies.
+  assert.ok(page.includes("Not legal advice; small claims limits and late fee rules vary by state and country; check your local rules."));
+  assert.match(page, /"@type": "FAQPage"/);
+  assert.match(page, /"@type": "WebApplication"/);
+  assert.doesNotMatch(page, /\u2014/);
+  assert.doesNotMatch(page, /document\.cookie|localStorage/);
+  const srcs = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(srcs, ["/tools/tools.js", "/tools/tools-ui.js"]);
+  // Every element id the page script looks up exists on the page.
+  const ui = readFileSync(join(SITE, "tools", "tools-ui.js"), "utf8");
+  const block = ui.slice(ui.indexOf('var dmdForm = $("dmd-form")'), ui.indexOf("share this tool"));
+  const ids = new Set([...block.matchAll(/\$\("(dmd-[a-z-]+)"\)|val\("(dmd-[a-z-]+)"\)/g)].map((m) => m[1] || m[2]));
+  assert.ok(ids.size > 10);
+  for (const id of ids) assert.ok(page.includes(`id="${id}"`), "missing #" + id);
+  for (const name of ["dmd-step", "dmd-method-pay"]) assert.ok(page.includes(`name="${name}"`), name);
+});
+
+test("no page on the site has an em dash or a third-party script", () => {
+  const pages = ["index.html", "tools/index.html", ...["late-fee-calculator", "payment-reminder-generator",
+    "invoice-follow-up-schedule", "final-notice-letter", "payment-terms-generator", "demand-letter-generator"]
+    .map((s) => `tools/${s}/index.html`)];
+  for (const p of pages) {
+    const html = readFileSync(join(SITE, p), "utf8");
+    assert.doesNotMatch(html, /\u2014/, p);
+    for (const m of html.matchAll(/<script[^>]*src="([^"]+)"/g)) assert.ok(m[1].startsWith("/"), p + " " + m[1]);
+  }
+});

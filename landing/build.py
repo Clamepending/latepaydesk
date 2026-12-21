@@ -51,6 +51,12 @@ LASTMOD_BY_PATH = {
     "tools/final-notice-letter/": "2026-12-20",
     "tools/payment-terms-generator/": "2026-12-20",
 }
+# The demand letter tool went live on this date; every tool page and the hub
+# changed with it (new links), so they share it.
+for _p in ["", "templates/", "tools/", "tools/late-fee-calculator/", "tools/payment-reminder-generator/",
+           "tools/invoice-follow-up-schedule/", "tools/final-notice-letter/",
+           "tools/payment-terms-generator/", "tools/demand-letter-generator/"]:
+    LASTMOD_BY_PATH[_p] = "2026-12-21"
 
 esc = html.escape
 
@@ -286,7 +292,7 @@ def render_index() -> str:
 <p>Copy-paste emails for getting paid: from the first friendly nudge to a final notice, plus the awkward cases like missed promises and part payments. Every template says when to use it.</p>
 <p>They follow one tone ladder, so they work together: friendly, then firm, then final.</p>
 </div>
-<p class="toollink">Free tools: <a href="../tools/payment-reminder-generator/">generate a reminder with your own details</a>, <a href="../tools/late-fee-calculator/">calculate a late fee</a>, <a href="../tools/invoice-follow-up-schedule/">plan your follow-up dates</a>, <a href="../tools/final-notice-letter/">write a final notice letter</a> or <a href="../tools/payment-terms-generator/">write payment terms for your invoices</a>.</p>
+<p class="toollink">Free tools: <a href="../tools/payment-reminder-generator/">generate a reminder with your own details</a>, <a href="../tools/late-fee-calculator/">calculate a late fee</a>, <a href="../tools/invoice-follow-up-schedule/">plan your follow-up dates</a>, <a href="../tools/final-notice-letter/">write a final notice letter</a>, <a href="../tools/demand-letter-generator/">write a demand letter for an unpaid invoice</a> or <a href="../tools/payment-terms-generator/">write payment terms for your invoices</a>.</p>
 <ul class="hub">
 {cards}
 </ul>
@@ -472,9 +478,28 @@ NOSCRIPT = """<noscript><p class="noscript">This tool runs in your browser and n
 PRIVACY_LINE = '<p class="small privacy-line">Runs in your browser. What you type is not sent to us, and nothing is saved. <a href="/privacy/">Privacy</a></p>'
 
 
+def tool_ref(slug: str) -> str:
+    t = next((x for x in tc.TOOLS if x["slug"] == slug), {})
+    return t.get("ref", f"tool-{slug}")
+
+
 def tool_cta(slug: str) -> str:
     return f"""<aside class="tool-cta">
-<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tool-{slug}#waitlist">join the waitlist for the hosted version</a>.</p>
+<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref={tool_ref(slug)}#waitlist">join the waitlist for the hosted version</a>.</p>
+</aside>"""
+
+
+def share_block(t: dict) -> str:
+    """'Share this free tool': a copyable link carrying the tool's share ref tag.
+    The link is written here, so it works (select and copy) without JavaScript."""
+    if not t.get("share_ref"):
+        return ""
+    url = f"{SITE}/tools/{t['slug']}/?ref={t['share_ref']}"
+    return f"""<aside class="share" data-share aria-labelledby="share-h">
+<h2 id="share-h">Share this free tool</h2>
+<p>Know another freelancer with an invoice that will not get paid? Send them the link. It is free, needs no sign-up and keeps their details in their browser.</p>
+<div class="share-row"><label class="visually-hidden" for="share-url">Link to this tool</label><input id="share-url" value="{esc(url)}" readonly> <button type="button" class="copy" id="share-copy">Copy link</button></div>
+<p class="small">Want reminders that remember every client for you? <a href="/#cli">Try the free CLI</a> or <a data-waitlist href="/?ref={esc(t.get('ref', 'tool-' + t['slug']))}#waitlist">join the waitlist</a>.</p>
 </aside>"""
 
 
@@ -639,6 +664,7 @@ def form_final_notice() -> str:
 </div>
 <p class="btn-row"><button type="button" class="copy" id="fin-copy">Copy letter</button> <button type="button" class="copy" id="fin-copy-subject">Copy subject</button> <button type="button" class="copy" id="fin-txt">Download as .txt</button></p>
 <p class="small">{esc(tc.FINAL_NOTICE_NOTE)} Read it once before sending.</p>
+<p class="toollink">Next step: if the pay-by date passes with no payment, <a href="/tools/demand-letter-generator/">write a formal demand letter</a>.</p>
 {tool_cta("final-notice-letter")}
 </section>"""
 
@@ -695,12 +721,89 @@ def form_payment_terms() -> str:
 </section>"""
 
 
+def form_demand_letter() -> str:
+    steps = "\n".join(
+        f'<p class="check"><input type="radio" name="dmd-step" id="dmd-step-{k}" value="{k}"> <label for="dmd-step-{k}">{esc(label)}</label></p>'
+        for k, label in tc.DEMAND_STEPS
+    )
+    methods = "\n".join(
+        f'<p class="check"><input type="checkbox" name="dmd-method-pay" id="dmd-pay-{k}" value="{k}"{" checked" if k == "bank" else ""}> <label for="dmd-pay-{k}">{esc(label)}</label></p>'
+        for k, label in tc.PAYMENT_METHODS
+    )
+    return f"""<form class="tool-form" id="dmd-form" novalidate>
+<fieldset>
+<legend>Who and what</legend>
+<div class="grid">
+<div class="field"><label for="dmd-sender">Your name</label><input id="dmd-sender" autocomplete="name" placeholder="Alex Rivera"></div>
+<div class="field"><label for="dmd-business">Your business name <span class="opt">(optional)</span></label><input id="dmd-business" autocomplete="organization" placeholder="Rivera Design"></div>
+<div class="field"><label for="dmd-client">Client</label><input id="dmd-client" autocomplete="off" placeholder="Acme Ltd"></div>
+<div class="field"><label for="dmd-email">Client email <span class="opt">(optional, for the email button)</span></label><input id="dmd-email" type="email" autocomplete="off" placeholder="accounts@acme.example"></div>
+<div class="field wide"><label for="dmd-invoice">Invoice number</label><input id="dmd-invoice" autocomplete="off" placeholder="INV-0042"></div>
+<div class="field"><label for="dmd-amount">Invoice amount</label><input id="dmd-amount" inputmode="decimal" autocomplete="off" placeholder="1850.00" required></div>
+<div class="field"><label for="dmd-currency">Currency</label><select id="dmd-currency">{currency_options(other=True)}</select></div>
+<div class="field" id="dmd-other-wrap"><label for="dmd-currency-other">Currency code</label><input id="dmd-currency-other" maxlength="3" autocomplete="off" placeholder="SEK"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Dates</legend>
+<div class="grid">
+<div class="field"><label for="dmd-due">Original due date</label><input id="dmd-due" type="date" required></div>
+<div class="field"><label for="dmd-today">Date of this letter</label><input id="dmd-today" type="date" data-today required></div>
+<div class="field"><label for="dmd-final">Date of your final notice <span class="opt">(optional)</span></label><input id="dmd-final" type="date"></div>
+<div class="field"><label for="dmd-deadline">Payment deadline <span class="opt">(10 days out by default)</span></label><input id="dmd-deadline" type="date" required></div>
+</div>
+<p class="small" id="dmd-days" aria-live="polite"></p>
+</fieldset>
+<fieldset>
+<legend>Late fee <span class="opt">(optional, only if your contract sets one)</span></legend>
+<div class="grid">
+<div class="field"><label for="dmd-flat">Flat late fee <span class="opt">(amount)</span></label><input id="dmd-flat" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<div class="field"><label for="dmd-pct">Interest, % per month <span class="opt">(simple)</span></label><input id="dmd-pct" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<div class="field wide"><label for="dmd-method">Count the percentage</label><select id="dmd-method"><option value="daily">By the day</option><option value="months">Per full 30 days late</option></select></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>How to pay</legend>
+{methods}
+<div class="grid">
+<div class="field"><label for="dmd-other-methods">Other methods <span class="opt">(optional, separate with commas)</span></label><input id="dmd-other-methods" autocomplete="off" placeholder="Wise"></div>
+<div class="field"><label for="dmd-details">Payment details <span class="opt">(optional)</span></label><input id="dmd-details" autocomplete="off" placeholder="Bank details are on the invoice"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Your next step if it is still unpaid</legend>
+<p class="small">Choose one. The letter states only this step, so pick one you are ready and allowed to take.</p>
+{steps}
+</fieldset>
+<p class="note-law">{esc(tc.DEMAND_NOTE)}</p>
+<button class="btn-tool" type="submit">Write the demand letter</button>
+<div id="dmd-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="dmd-result" hidden aria-labelledby="dmd-result-h">
+<h2 id="dmd-result-h">Your demand letter</h2>
+<p class="tool-note" id="dmd-warn" hidden></p>
+<dl class="figures">
+<div><dt>Days overdue</dt><dd id="dmd-days-out"></dd></div>
+<div><dt>Late fee to date</dt><dd id="dmd-fee-out"></dd></div>
+<div><dt>Total due</dt><dd id="dmd-total-out"></dd></div>
+</dl>
+<div class="email" aria-live="polite">
+<p class="subj"><span>Email subject:</span> <span id="dmd-subject" class="subj-text"></span></p>
+<pre id="dmd-letter"></pre>
+</div>
+<p class="btn-row"><button type="button" class="copy" id="dmd-copy">Copy letter</button> <button type="button" class="copy" id="dmd-copy-subject">Copy subject</button> <button type="button" class="copy" id="dmd-txt">Download as .txt</button> <a class="copy" id="dmd-mailto" href="mailto:">Open in my email app</a></p>
+<p class="small">The email button only opens your own mail app with the letter filled in. This site never sends email. {esc(tc.DEMAND_NOTE)}</p>
+{tool_cta("demand-letter-generator")}
+</section>"""
+
+
 TOOL_FORMS = {
     "late-fee-calculator": form_late_fee,
     "payment-reminder-generator": form_reminder,
     "invoice-follow-up-schedule": form_schedule,
     "final-notice-letter": form_final_notice,
     "payment-terms-generator": form_payment_terms,
+    "demand-letter-generator": form_demand_letter,
 }
 
 
@@ -739,6 +842,7 @@ def render_tool(t: dict) -> str:
 {PRIVACY_LINE}
 {NOSCRIPT}
 {TOOL_FORMS[t['slug']]()}
+{share_block(t)}
 <section aria-labelledby="explain-h">
 <h2 id="explain-h">{esc(t['explainer_title'])}</h2>
 {explainer}

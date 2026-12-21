@@ -326,4 +326,90 @@
     copyButton($("trm-copy"), function () { return lastTerms ? lastTerms.block : ""; });
     copyButton($("trm-copy-line"), function () { return lastTerms ? lastTerms.oneLine : ""; });
   }
+
+  // ------------------------------------------------------------ demand letter
+  var dmdForm = $("dmd-form");
+  if (dmdForm) {
+    var dmdOut = $("dmd-result"), dmdErr = $("dmd-error");
+    var dmdToday = $("dmd-today"), dmdDeadline = $("dmd-deadline");
+    var deadlineTouched = false;
+    var syncDeadline = function () {
+      var t = T.parseDate(dmdToday.value);
+      if (t && !deadlineTouched) dmdDeadline.value = T.iso(T.addDays(t, T.DEMAND_DEADLINE_DAYS));
+    };
+    syncDeadline();
+    dmdToday.addEventListener("change", syncDeadline);
+    dmdDeadline.addEventListener("change", function () { deadlineTouched = true; });
+    otherToggle("dmd-currency", "dmd-other-wrap");
+    // Show the days overdue as soon as both dates are set.
+    var dmdDays = $("dmd-days");
+    var syncDays = function () {
+      var due = T.parseDate(val("dmd-due")), today = T.parseDate(val("dmd-today"));
+      if (!due || !today) { dmdDays.textContent = ""; return; }
+      var n = T.daysBetween(due, today);
+      dmdDays.textContent = n > 0 ? n + " day" + (n === 1 ? "" : "s") + " overdue on the letter date."
+        : "Not overdue on the letter date.";
+    };
+    $("dmd-due").addEventListener("change", syncDays);
+    dmdToday.addEventListener("change", syncDays);
+    syncDays();
+    var lastDemand = null, lastTo = "";
+    dmdForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      dmdErr.hidden = true;
+      var cur = currencyFrom("dmd-currency", "dmd-currency-other");
+      if (!cur) return showError(dmdErr, "Enter a 3-letter currency code, for example CAD.");
+      var amount = T.parseAmount(val("dmd-amount"), cur);
+      var due = T.parseDate(val("dmd-due"));
+      var today = T.parseDate(val("dmd-today"));
+      var deadline = T.parseDate(val("dmd-deadline"));
+      var fnRaw = val("dmd-final");
+      var fn = fnRaw ? T.parseDate(fnRaw) : null;
+      if (!amount) return showError(dmdErr, "Enter the amount owed, for example 1850 or 1,850.00.");
+      if (!due) return showError(dmdErr, "Enter the original due date.");
+      if (!today) return showError(dmdErr, "Enter the date of the letter.");
+      if (!deadline) return showError(dmdErr, "Enter the payment deadline.");
+      if (fnRaw && !fn) return showError(dmdErr, "The date of your final notice is not a valid date.");
+      var flatRaw = val("dmd-flat"), pctRaw = val("dmd-pct").replace(/%$/, "");
+      var flat = flatRaw ? T.parseAmount(flatRaw, cur) : 0;
+      var pct = pctRaw ? Number(pctRaw) : 0;
+      if (flat === null) return showError(dmdErr, "The flat late fee should be a plain amount, for example 25.");
+      if (!isFinite(pct) || pct < 0 || pct > 100) return showError(dmdErr, "The monthly rate should be a percentage between 0 and 100, for example 1.5.");
+      var r = T.demandLetter({
+        sender: val("dmd-sender"), business: val("dmd-business"), client: val("dmd-client"),
+        invoiceNo: val("dmd-invoice"), amountMinor: amount, currency: cur, due: due, today: today,
+        deadline: deadline, finalNotice: fn,
+        fee: (flat || pct) ? { flatMinor: flat, pctPerMonth: pct, method: val("dmd-method") } : null,
+        methods: checked("dmd-method-pay"), otherMethods: val("dmd-other-methods"), payDetails: val("dmd-details"),
+        step: (checked("dmd-step")[0] || ""),
+      });
+      if (!r.ok) return showError(dmdErr, r.error);
+      lastDemand = r;
+      lastTo = val("dmd-email");
+      setText("dmd-days-out", String(r.daysOverdue));
+      setText("dmd-fee-out", T.formatMoney(r.feeMinor, cur));
+      setText("dmd-total-out", T.formatMoney(r.totalMinor, cur));
+      setText("dmd-subject", r.subject);
+      setText("dmd-letter", r.letter);
+      $("dmd-mailto").href = T.mailtoLink(lastTo, r.subject, r.letter);
+      var warn = $("dmd-warn");
+      warn.hidden = !r.warnings.length;
+      warn.textContent = r.warnings.join(" ");
+      reveal(dmdOut);
+    });
+    copyButton($("dmd-copy"), function () { return lastDemand ? lastDemand.letter : ""; });
+    copyButton($("dmd-copy-subject"), function () { return lastDemand ? lastDemand.subject : ""; });
+    $("dmd-txt").addEventListener("click", function () {
+      if (!lastDemand) return;
+      download(lastDemand.letter.replace(/\n/g, "\r\n"), "demand-letter-unpaid-invoice.txt", "text/plain;charset=utf-8");
+    });
+  }
+
+  // ------------------------------------------------------------ share this tool
+  // The link is written into the page at build time; this only copies it.
+  document.querySelectorAll("[data-share]").forEach(function (box) {
+    var input = box.querySelector("input");
+    var btn = box.querySelector("button");
+    if (btn && input) copyButton(btn, function () { return input.value; });
+  });
 })();
