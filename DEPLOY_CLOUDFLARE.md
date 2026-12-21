@@ -39,7 +39,15 @@ npx wrangler d1 execute latepaydesk-waitlist --remote --file=schema.sql
 npx wrangler d1 execute latepaydesk-waitlist --remote --command "SELECT name FROM sqlite_master WHERE type='table'"
 ```
 
-You should see `signups`, `rate_limits` and `pings`. The schema is safe to re-run.
+You should see `signups`, `rate_limits`, `pings`, `answers` and `events`. The schema is safe to re-run.
+
+**Migrations for an existing database.** Changes after the first setup live in `migrations/`, one additive file each, safe to re-run. Apply each one once to production:
+
+```bash
+npx wrangler d1 execute latepaydesk-waitlist --remote --file=migrations/0002_answers_and_events.sql
+```
+
+`0002` (applied Dec 21, 2026) adds `answers` (the five waitlist questions, the angel investor checkbox, and the Pro tier and price arm, one row per signup) and `events` (anonymous `offer_view`, `tier_click` and `waitlist_submit` counts with arm, tier and day). Older signups keep working and simply have no `answers` row.
 
 ## 3. Set the secrets
 
@@ -134,7 +142,7 @@ Then delete the smoke-test rows so real counting starts at zero:
 
 ```bash
 npx wrangler d1 execute latepaydesk-waitlist --remote --command \
-  "DELETE FROM signups WHERE email LIKE '%@example.com'; DELETE FROM pings WHERE install_id = '00000000000000000000000000000000'; DELETE FROM rate_limits;"
+  "DELETE FROM answers WHERE signup_id IN (SELECT id FROM signups WHERE email LIKE '%@example.com'); DELETE FROM signups WHERE email LIKE '%@example.com'; DELETE FROM pings WHERE install_id = '00000000000000000000000000000000'; DELETE FROM rate_limits;"
 npx wrangler d1 execute latepaydesk-waitlist --remote --command "SELECT COUNT(*) AS n FROM signups"
 ```
 
@@ -152,6 +160,27 @@ Returns:
 ```
 
 `repeat_promise_after_7_days` is the activation gate: installs whose latest opt-in ping shows a promise update logged 7 or more days after their first import.
+
+It also returns `offer`, the Pro price test and the waitlist answers:
+
+- `offer.arms.A|B|C`: `views` (tab sessions that saw the plans), `clicks` (tier button clicks, at most one per tier per session), `submits` (new signups from that arm), and `click_rate` and `submit_rate` per view. Arms: A $5/$12/$29, B $9/$19/$49, C $15/$29/$79 for Solo/Pro/Agency.
+- `offer.tier_clicks` and `offer.tier_submits`: per tier (`solo`, `pro`, `agency`), a total and a `by_arm` split.
+- `offer.answers`: `total`, `with_notes`, `angel_investor_yes`, the distributions for `situation`, `outcome`, `blocker` and `budget` (every option listed, zeros included), and `budget_by_arm`.
+
+A readable summary, without the token landing in your shell history:
+
+```bash
+read -rs ADMIN_TOKEN   # paste the token from your password manager; it is not echoed
+curl -s https://latepaydesk.vibe-research.net/api/count -H "X-Admin-Token: $ADMIN_TOKEN" | python3 -m json.tool
+```
+
+To read the free-text answers (Q5) and the investor ticks:
+
+```bash
+npx wrangler d1 execute latepaydesk-waitlist --remote --json --command \
+  "SELECT s.email, a.situation, a.outcome, a.blocker, a.budget, a.notes, a.angel, a.tier, a.arm, a.created_at
+   FROM answers a JOIN signups s ON s.id = a.signup_id ORDER BY a.created_at" > answers.json
+```
 
 To export the emails (for the one launch email):
 

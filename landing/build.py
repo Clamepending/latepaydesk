@@ -26,6 +26,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import content  # noqa: E402
 import tools_content as tc  # noqa: E402
+import offer_content as oc  # noqa: E402
 
 BRAND = json.loads((ROOT / "brand.json").read_text())
 NAME = BRAND["name"]
@@ -42,6 +43,7 @@ LASTMOD_BY_PATH = {
     "": "2026-12-20",
     "templates/": "2026-12-20",
     "tools/": "2026-12-20",
+    "privacy/": "2026-12-21",
     "templates/payment-reminder-email-templates": "2026-12-20",
     "templates/overdue-invoice-email-template": "2026-12-20",
     "templates/how-to-ask-client-for-payment": "2026-12-20",
@@ -315,6 +317,10 @@ def render_landing() -> str:
     )
     block = f'    <ul class="tpl-links">\n{links}\n      <li><a href="templates/">All templates</a></li>\n    </ul>'
     out = (src.replace("{{TEMPLATE_LINKS}}", block)
+              .replace("{{OFFER_ASSETS}}", OFFER_ASSETS)
+              .replace("{{OFFER_SECTION}}", offer_section(None, "h"))
+              .replace("{{WAITLIST_FORM}}", waitlist_form())
+              .replace("{{OFFER_SCRIPT}}", OFFER_SCRIPT)
               .replace("{{TOOL_LINKS}}", tool_links_block())
               .replace("{{NAME}}", esc(NAME))
               .replace("{{CLI}}", esc(CLI))
@@ -322,6 +328,81 @@ def render_landing() -> str:
               .replace("{{SITE_URL}}", esc(SITE)))
     assert "{{" not in out, "unreplaced token in landing source"
     return out
+
+
+# ---------------------------------------------------------------------------
+# Planned Pro offer (price test) and the five-question waitlist
+# Copy in offer_content.py, behaviour in _src/offer.js, server rules in worker/src/survey.js
+# ---------------------------------------------------------------------------
+
+OFFER_ASSETS = '<link rel="stylesheet" href="/offer.css">'
+OFFER_SCRIPT = '<script src="/offer.js"></script>'
+
+
+def offer_section(ref: str | None, heading_class: str = "") -> str:
+    """The three planned tiers. Prices are filled in by offer.js from the visitor's arm."""
+    q = f"&amp;ref={esc(ref)}" if ref else ""
+    cards = []
+    for t in oc.TIERS:
+        feats = "".join(f"<li>{esc(f)}</li>" for f in t["features"])
+        cards.append(f"""<li class="tier" id="tier-{t['id']}">
+<p class="tier-badge">Planned</p>
+<h3>{esc(t['name'])}</h3>
+<p class="tier-for">{esc(t['for'])}</p>
+<p class="tier-price"><span data-price="{t['id']}">Price to be announced</span><span class="per" hidden> / month</span></p>
+<ul>{feats}</ul>
+<a class="btn tier-btn" data-tier-btn="{t['id']}" href="/?plan={t['id']}{q}#waitlist">Start {esc(t['name'])}</a>
+</li>""")
+    hc = f' class="{heading_class}"' if heading_class else ""
+    return f"""<section id="pro" class="offer" data-offer aria-labelledby="pro-h">
+<h2{hc} id="pro-h">{esc(oc.PRO_NAME)} <span class="planned-tag">Planned</span></h2>
+<p class="offer-intro">{esc(oc.OFFER_INTRO)}</p>
+<ul class="tiers">
+{chr(10).join(cards)}
+</ul>
+<p class="offer-foot">The free CLI, templates and tools stay free.</p>
+</section>"""
+
+
+def waitlist_form() -> str:
+    steps = []
+    n = len(oc.QUESTIONS) + 1
+    for i, (field, question, options) in enumerate(oc.QUESTIONS, start=1):
+        radios = "\n".join(
+            f'<label class="choice"><input type="radio" name="{field}" value="{esc(code)}" required> {esc(label)}</label>'
+            for code, label in options
+        )
+        steps.append(f"""<fieldset class="step" data-step="{i}">
+<legend><span class="qnum">Question {i} of {n - 1}</span> {esc(question)}</legend>
+{radios}
+</fieldset>""")
+    steps.append(f"""<fieldset class="step" data-step="{n}">
+<legend><span class="qnum">Question {n - 1} of {n - 1}</span> {esc(oc.NOTES_QUESTION)} <span class="optional">(optional)</span></legend>
+<textarea id="notes" name="notes" rows="4" maxlength="{oc.NOTES_MAX}" aria-describedby="notes-left"></textarea>
+<p class="small" id="notes-left">Up to {oc.NOTES_MAX} characters.</p>
+<label class="choice angel"><input type="checkbox" name="angel" value="1"> {esc(oc.ANGEL_QUESTION)} <span class="optional">(tick for yes)</span></label>
+<label class="email-label" for="email">Your email address</label>
+<input id="email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com">
+</fieldset>""")
+    body = "\n".join(steps)
+    return f"""<div class="fd-note" id="fd-note" tabindex="-1" hidden>
+<p><strong>{esc(oc.HONEST_MESSAGE)}</strong></p>
+<p id="fd-pick"></p>
+<p class="small">Nothing was charged and no card details were asked for.</p>
+</div>
+<p class="measure">What you get by joining: one email when {esc(oc.PRO_NAME)} is ready. Nothing else. To join, answer five quick questions. They help us decide what to build first.</p>
+<form class="wait" id="wait-form" method="post" action="/api/waitlist" novalidate>
+<p class="step-count" id="step-count" aria-live="polite"></p>
+{body}
+<div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<input type="hidden" name="source" id="source" value="/">
+<input type="hidden" name="tier" id="tier" value="">
+<input type="hidden" name="arm" id="arm" value="">
+<div class="step-nav" id="step-nav" hidden><button class="btn-quiet" type="button" id="step-back">Back</button> <button class="btn" type="button" id="step-next">Next</button></div>
+<button class="btn" type="submit" id="wait-btn">Join the waitlist</button>
+</form>
+<p class="formnote">We store your email, your answers, the planned plan and price you saw (if any), the page or link tag you came from and the time. No tracking cookies. Unsubscribe or ask for deletion any time. See the <a href="/privacy/">privacy policy</a>.</p>
+<p id="wait-status" role="status" aria-live="polite"></p>"""
 
 
 def render_sitemap() -> str:
@@ -875,7 +956,7 @@ def render_tools_hub() -> str:
         for t in tc.TOOLS
     )
     intro = "\n".join(f"<p>{esc(x)}</p>" for x in h["intro"])
-    return f"""{tools_head(h['title'], h['description'], "tools/", ld)}
+    return f"""{tools_head(h['title'], h['description'], "tools/", ld + OFFER_ASSETS + chr(10))}
 <body>
 <div class="wrap">
 {tools_header()}
@@ -889,6 +970,7 @@ def render_tools_hub() -> str:
 {cards}
 </ul>
 <p class="toollink">Prefer to write it yourself? The <a href="/templates/">payment reminder templates</a> use the same friendly, firm and final wording.</p>
+{offer_section("tools-hub-pro")}
 {faq_html(h['faq'])}
 <aside class="tool-cta">
 <p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tools-hub#waitlist">join the waitlist for the hosted version</a>.</p>
@@ -898,6 +980,7 @@ def render_tools_hub() -> str:
 </div>
 <script src="/tools/tools.js"></script>
 <script src="/tools/tools-ui.js"></script>
+{OFFER_SCRIPT}
 </body>
 </html>
 """
@@ -930,6 +1013,9 @@ def main() -> None:
     TPL_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / "_src" / "site.css", TPL_DIR / "site.css")
     written = []
+    for name in ("offer.js", "offer.css"):
+        shutil.copyfile(HERE / "_src" / name, OUT / name)
+        written.append(OUT / name)
     for p in content.PAGES:
         f = TPL_DIR / f"{p['slug']}.html"
         f.write_text(render_page(p))

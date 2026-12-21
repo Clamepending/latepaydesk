@@ -4,7 +4,7 @@
 **Operator:** Mark Ogata, California, United States
 **Contact:** freshstream31@mail.grokbot.com
 **Effective date:** December 19, 2026
-**Updated:** December 19, 2026
+**Updated:** December 21, 2026
 
 This policy explains what information Late Pay Desk handles, where it is kept, and who can see it. In short: the current version runs on your own computer and does not send us anything.
 
@@ -19,7 +19,8 @@ It comes in these forms:
 | Free command-line tool (CLI) | Available | On your computer only |
 | Local connector for Claude Desktop (a local MCP server) | Available | On your computer only |
 | Website and template pages | Available | No account data; see section 4 |
-| Waitlist | Available | Your email address in our database on Cloudflare; see section 5 |
+| Waitlist | Available | Your email address and your answers to five short questions, in our database on Cloudflare; see section 5 |
+| Planned Pro plans and their prices | Shown on the site, not for sale yet | A price group saved in your own browser, and anonymous counts; see section 4 |
 | Opt-in usage ping (`share-stats`) | Available, off by default | Four anonymous numbers and dates, only if you send them; see section 2 |
 | Hosted connector (paid subscription) | Not available yet | See section 6 |
 
@@ -64,18 +65,24 @@ Our own code never stores your IP address. To stop abuse of the waitlist and pin
 
 The free tools run in your browser; what you type is not sent to us. The calculator, reminder generator and follow-up schedule (under `/tools/`) work out their results with JavaScript on your device, make no network requests with your entries, and do not save them.
 
-The site sets no cookies and runs no analytics. If that ever changes, this section will be updated first.
+The site sets no cookies and runs no third-party analytics or scripts.
+
+**Planned Pro plans and the price test.** The home page and the free tools page show three planned plans for a hosted Late Pay Desk Pro. We are testing which prices make sense, so each browser is shown one of three price groups (A, B or C), picked at random on your first visit. To show you the same prices next time, the site saves that one letter in your browser's local storage under the name `lpd_price_arm`. It is not a cookie, it is never sent with page requests, and you can clear it with your browser's site data. Pro is not on sale: clicking a plan's button never asks for payment or card details. It says that Pro is not available yet and opens the waitlist questions.
+
+To count how the price groups compare, the page sends us anonymous events: that the plans were shown (with your price group) and which plan's button was clicked (with your price group and the plan). We store only the event name, the price group, the plan and the day. No email address, IP address, visitor id or anything you typed is sent with them. To avoid counting a reload twice, the page notes in your browser's session storage that an event was already sent; that note disappears when you close the tab. The abuse limit described above applies to these events too.
 
 ## 5. The waitlist
 
 If you join the waitlist, we store:
 
 - **your email address**;
-- **your answer to "How do you invoice today?"**, if you give one;
+- **your answers to the waitlist questions**: which best describes your situation, the outcome you want most, what you have tried or what holds you back, the monthly budget you are happy to spend (all multiple choice), and anything else you choose to tell us (free text, up to 500 characters). Older signups may instead have an answer to "How do you invoice today?";
+- **whether you ticked "I am an angel investor and would like to see the plan for this product"**;
+- **the planned Pro plan and price group you saw**, if you clicked a plan's button, and your price group otherwise;
 - **the page or link tag you signed up from** (for example `/templates/`, or a short tag such as `tool-late-fee-calculator` when you came from a free tool or from a link carrying `?ref=`). Only letters, digits, dashes and simple page paths are kept; anything else is dropped;
 - **the date and time** you signed up.
 
-We use it to send you one note when the hosted version and its trial open, as promised on the sign-up form, and to count signups. We do not sell it or share it for anyone else's marketing.
+We use it to send you one note when Late Pay Desk Pro is ready, as promised on the sign-up form, at the price you saw. We use the answers, in total, to decide what to build first and what to charge, and to show the overall demand (for example to possible investors) as counts, never as a list of people. If you ticked the angel investor box, we may also email you once with the plan for this product. We do not sell your information or share it for anyone else's marketing.
 
 - Stored with: Cloudflare (D1 database), on our account.
 - Kept until: you unsubscribe or ask us to delete it, or 12 months after the hosted version launches, whichever comes first.
@@ -91,7 +98,7 @@ We share information only with service providers that help us run the service, a
 
 | Provider | Purpose | Status |
 |---|---|---|
-| Cloudflare | Website hosting, waitlist and opt-in ping storage | Live |
+| Cloudflare | Website hosting, waitlist, price-test counts and opt-in ping storage | Live |
 
 We may also disclose information if the law requires it, or to protect our rights or the safety of others. If the business is sold or transferred, information would move with it under this policy.
 
@@ -102,6 +109,7 @@ We do not sell personal information.
 - **Local tool:** as long as you keep the files. Deleting the database file and `usage.json` removes everything. (`latepaydesk where` shows the location.)
 - **Waitlist:** see section 5.
 - **Opt-in pings:** 12 months after they are received, or sooner if you ask.
+- **Price-test events:** they identify nobody; we delete them within 12 months, once the test is over.
 
 ## 9. Security
 

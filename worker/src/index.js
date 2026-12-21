@@ -1,10 +1,13 @@
-// Late Pay Desk API: waitlist signups, an admin count, and the opt-in CLI ping.
+// Late Pay Desk API: waitlist signups with five questions, anonymous price-test
+// events, an admin count, and the opt-in CLI ping.
 // Static files come from the [assets] binding; only /api/* reaches this code.
 //
 // Privacy rules enforced here:
 // - The raw IP is never stored. Rate limiting uses SHA-256(IP_SALT + ":" + ip).
 // - Signups store email, optional "how do you invoice", source (a page path or a short
-//   ref tag, validated) and time. Nothing else.
+//   ref tag, validated) and time, plus the five waitlist answers (multiple choice codes,
+//   one optional note), the investor checkbox, and the Pro tier and price arm they saw.
+// - Events store a name, a price arm, a tier and the day. No email, IP or visitor id.
 // - Pings accept exactly four anonymous fields and reject anything else.
 
 const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[A-Za-z]{2,}$/;
@@ -14,6 +17,8 @@ const HEX32_RE = /^[a-f0-9]{32}$/;
 // or a same-site path (/templates/). Anything else is dropped, not stored.
 const REF_RE = /^[A-Za-z0-9-]{1,40}$/;
 const PATH_RE = /^\/[A-Za-z0-9\/_.-]{0,99}$/;
+import { validateAnswers, validateEvent, cleanArm, cleanTier, QUESTIONS, ANSWER_FIELDS, ARM_NAMES, TIERS } from "./survey.js";
+
 const PING_FIELDS = ["install_id", "days_since_first_import", "promise_updates", "last_promise_dates"];
 
 // [max hits, window in ms] per salted IP hash.
@@ -21,6 +26,7 @@ export const LIMITS = {
   waitlist: [5, 10 * 60 * 1000],
   ping: [20, 60 * 60 * 1000],
   count: [30, 10 * 60 * 1000],
+  event: [60, 10 * 60 * 1000],
 };
 
 function allowedOrigins(env) {
@@ -138,21 +144,110 @@ async function waitlist(req, env, now) {
   if (email.length < 6 || email.length > 254 || !EMAIL_RE.test(email)) {
     return json(req, env, 400, { ok: false, error: "Please enter a valid email address." });
   }
+  const checked = validateAnswers(d);
+  if (checked.error) return json(req, env, 400, { ok: false, error: checked.error, field: checked.field });
   const invoicing = clean(d.invoicing, 200);
   const source = cleanSource(d.source);
+  const arm = cleanArm(d.arm);
+  const tier = cleanTier(d.tier);
   const created = new Date(now).toISOString();
 
   const res = await env.DB.prepare(
     `INSERT INTO signups (email, invoicing, source, created_at) VALUES (?1, ?2, ?3, ?4)
      ON CONFLICT (email) DO NOTHING`
   ).bind(email, invoicing, source, created).run();
+  // An existing email is never overwritten, so nobody can change someone else's answers.
   const duplicate = (res?.meta?.changes ?? 0) === 0;
+  if (!duplicate) {
+    const a = checked.answers;
+    if (a) {
+      await env.DB.prepare(
+        `INSERT INTO answers (signup_id, situation, outcome, blocker, budget, notes, angel, tier, arm, created_at)
+         SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM signups WHERE email = ?1`
+      ).bind(email, a.situation, a.outcome, a.blocker, a.budget, a.notes, a.angel, tier, arm, created).run();
+    }
+    if (arm) await logEvent(env, "waitlist_submit", arm, tier, now);
+  }
 
   if (body.form) {
     // No-JS fallback: send the browser back to the page with a thank-you flag.
     return new Response(null, { status: 303, headers: { Location: "/?joined=1#waitlist", "Cache-Control": "no-store" } });
   }
   return json(req, env, 200, { ok: true, duplicate });
+}
+
+async function logEvent(env, name, arm, tier, now) {
+  await env.DB.prepare("INSERT INTO events (name, arm, tier, day) VALUES (?1, ?2, ?3, ?4)")
+    .bind(name, arm, tier, new Date(now).toISOString().slice(0, 10)).run();
+}
+
+// Anonymous price-test events from the page: offer_view and tier_click only.
+async function event(req, env, now) {
+  if (originRejected(req, env)) return json(req, env, 403, { ok: false, error: "Origin not allowed." });
+  const body = await readBody(req);
+  if (body.tooLarge) return json(req, env, 413, { ok: false, error: "Request too large." });
+  if (body.bad || body.form) return json(req, env, 400, { ok: false, error: "Send JSON." });
+  const checked = validateEvent(body.data);
+  if (checked.error) return json(req, env, 400, { ok: false, error: checked.error });
+  if (await rateLimited(req, env, "event", now)) {
+    return json(req, env, 429, { ok: false, error: "Too many requests." }, { "Retry-After": "600" });
+  }
+  const e = checked.event;
+  await logEvent(env, e.name, e.arm, e.tier, now);
+  return json(req, env, 200, { ok: true });
+}
+
+// The price test and the answers, summed for /api/count.
+export async function offerReport(DB) {
+  const zero = () => Object.fromEntries(ARM_NAMES.map((a) => [a, 0]));
+  const arms = Object.fromEntries(ARM_NAMES.map((a) => [a, { views: 0, clicks: 0, submits: 0 }]));
+  const tierClicks = Object.fromEntries(TIERS.map((t) => [t, { total: 0, by_arm: zero() }]));
+  const tierSubmits = Object.fromEntries(TIERS.map((t) => [t, { total: 0, by_arm: zero() }]));
+  const key = { offer_view: "views", tier_click: "clicks", waitlist_submit: "submits" };
+  const ev = await DB.prepare(
+    "SELECT name, arm, tier, COUNT(*) AS n FROM events GROUP BY name, arm, tier"
+  ).all();
+  for (const r of ev.results || []) {
+    const n = Number(r.n);
+    if (!arms[r.arm] || !key[r.name]) continue;
+    arms[r.arm][key[r.name]] += n;
+    if (r.tier && tierClicks[r.tier]) {
+      const bucket = r.name === "tier_click" ? tierClicks : r.name === "waitlist_submit" ? tierSubmits : null;
+      if (bucket) { bucket[r.tier].total += n; bucket[r.tier].by_arm[r.arm] += n; }
+    }
+  }
+  for (const a of ARM_NAMES) {
+    const x = arms[a];
+    x.click_rate = x.views ? Math.round((x.clicks / x.views) * 1000) / 1000 : null;
+    x.submit_rate = x.views ? Math.round((x.submits / x.views) * 1000) / 1000 : null;
+  }
+
+  const distributions = {};
+  for (const q of ANSWER_FIELDS) {
+    const rows = (await DB.prepare(`SELECT ${q} AS v, COUNT(*) AS n FROM answers GROUP BY ${q}`).all()).results || [];
+    distributions[q] = Object.fromEntries(QUESTIONS[q].map((v) => [v, 0]));
+    for (const r of rows) distributions[q][r.v] = Number(r.n);
+  }
+  const budgetByArm = Object.fromEntries(ARM_NAMES.map((a) => [a, Object.fromEntries(QUESTIONS.budget.map((v) => [v, 0]))]));
+  const bba = (await DB.prepare(
+    "SELECT arm, budget, COUNT(*) AS n FROM answers WHERE arm IS NOT NULL GROUP BY arm, budget"
+  ).all()).results || [];
+  for (const r of bba) if (budgetByArm[r.arm] && r.budget in budgetByArm[r.arm]) budgetByArm[r.arm][r.budget] = Number(r.n);
+  const tot = await DB.prepare(
+    "SELECT COUNT(*) AS n, COALESCE(SUM(angel), 0) AS angel, COUNT(notes) AS notes FROM answers"
+  ).first();
+  return {
+    arms,
+    tier_clicks: tierClicks,
+    tier_submits: tierSubmits,
+    answers: {
+      total: Number(tot?.n ?? 0),
+      with_notes: Number(tot?.notes ?? 0),
+      angel_investor_yes: Number(tot?.angel ?? 0),
+      ...distributions,
+      budget_by_arm: budgetByArm,
+    },
+  };
 }
 
 function validPing(d) {
@@ -228,6 +323,7 @@ async function count(req, env, now) {
       installs: installs.length,
       repeat_promise_after_7_days: installs.filter(repeatAfter7).length,
     },
+    offer: await offerReport(env.DB),
   });
 }
 
@@ -244,6 +340,7 @@ export default {
       try {
         if (path === "/api/waitlist" && req.method === "POST") return await waitlist(req, env, now);
         if (path === "/api/ping" && req.method === "POST") return await ping(req, env, now);
+        if (path === "/api/event" && req.method === "POST") return await event(req, env, now);
         if (path === "/api/count" && req.method === "GET") return await count(req, env, now);
       } catch (err) {
         console.error("api error", path, err && err.message);
