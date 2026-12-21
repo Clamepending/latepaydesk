@@ -208,4 +208,122 @@
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
     });
   }
+
+  function download(text, name, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+
+  function checked(name) {
+    return Array.prototype.map.call(document.querySelectorAll("input[name='" + name + "']:checked"),
+      function (el) { return el.value; });
+  }
+
+  function currencyFrom(selId, otherId) {
+    var sel = val(selId);
+    return sel === "other" ? T.normCurrency(val(otherId)) : sel;
+  }
+
+  function otherToggle(selId, wrapId) {
+    var sel = $(selId), wrap = $(wrapId);
+    var sync = function () { wrap.hidden = sel.value !== "other"; };
+    sel.addEventListener("change", sync); sync();
+  }
+
+  // ------------------------------------------------------------ final notice letter
+  var finForm = $("fin-form");
+  if (finForm) {
+    var finOut = $("fin-result"), finErr = $("fin-error");
+    var finToday = $("fin-today"), finPayBy = $("fin-payby");
+    var payByTouched = false;
+    var syncPayBy = function () {
+      var t = T.parseDate(finToday.value);
+      if (t && !payByTouched) finPayBy.value = T.iso(T.addDays(t, 7));
+    };
+    syncPayBy();
+    finToday.addEventListener("change", syncPayBy);
+    finPayBy.addEventListener("change", function () { payByTouched = true; });
+    otherToggle("fin-currency", "fin-other-wrap");
+    var lastLetter = null;
+    finForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      finErr.hidden = true;
+      var cur = currencyFrom("fin-currency", "fin-currency-other");
+      if (!cur) return showError(finErr, "Enter a 3-letter currency code, for example CAD.");
+      var amount = T.parseAmount(val("fin-amount"), cur);
+      var due = T.parseDate(val("fin-due"));
+      var today = T.parseDate(val("fin-today"));
+      var payBy = T.parseDate(val("fin-payby"));
+      var lastRaw = val("fin-last");
+      var last = lastRaw ? T.parseDate(lastRaw) : null;
+      if (!amount) return showError(finErr, "Enter the amount owed, for example 1850 or 1,850.00.");
+      if (!due) return showError(finErr, "Enter the original due date.");
+      if (!today) return showError(finErr, "Enter the date of the letter.");
+      if (T.daysBetween(due, today) < 1) return showError(finErr, "A final notice is for an invoice that is already overdue. Check the due date and the letter date.");
+      if (!payBy) return showError(finErr, "Enter the final pay-by date.");
+      if (lastRaw && !last) return showError(finErr, "The date of your last reminder is not a valid date.");
+      var r = T.finalNoticeLetter({
+        business: val("fin-business"), client: val("fin-client"), invoices: T.splitInvoices(val("fin-invoices")),
+        amountMinor: amount, currency: cur, due: due, today: today, payBy: payBy, lastReminder: last,
+        remindersSent: Number(val("fin-sent")) || 0, steps: checked("fin-step"),
+        offerPlan: $("fin-plan").checked, howToPay: val("fin-how"),
+      });
+      lastLetter = r;
+      setText("fin-subject", r.subject);
+      setText("fin-letter", r.letter);
+      var warn = $("fin-warn");
+      warn.hidden = !r.warnings.length;
+      warn.textContent = r.warnings.join(" ");
+      reveal(finOut);
+    });
+    copyButton($("fin-copy"), function () { return lastLetter ? lastLetter.letter : ""; });
+    copyButton($("fin-copy-subject"), function () { return lastLetter ? lastLetter.subject : ""; });
+    $("fin-txt").addEventListener("click", function () {
+      if (!lastLetter) return;
+      download(lastLetter.letter.replace(/\n/g, "\r\n"), "final-payment-notice.txt", "text/plain;charset=utf-8");
+    });
+  }
+
+  // ------------------------------------------------------------ payment terms
+  var trmForm = $("trm-form");
+  if (trmForm) {
+    var trmOut = $("trm-result"), trmErr = $("trm-error");
+    var trmSel = $("trm-net"), trmCustom = $("trm-custom-wrap");
+    var syncTrm = function () { trmCustom.hidden = trmSel.value !== "custom"; };
+    trmSel.addEventListener("change", syncTrm); syncTrm();
+    var lastTerms = null;
+    var num = function (id) { var v = val(id); return v ? Number(v.replace(/%$/, "")) : 0; };
+    trmForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      trmErr.hidden = true;
+      var net = trmSel.value === "custom" ? Number(val("trm-custom")) : Number(trmSel.value);
+      if (!isFinite(net) || net < 0 || net > 365 || Math.floor(net) !== net) {
+        return showError(trmErr, "Payment terms should be a whole number of days from 0 to 365.");
+      }
+      var cur = val("trm-currency") || "USD";
+      var flatRaw = val("trm-flat");
+      var flat = flatRaw ? T.parseAmount(flatRaw, cur) : 0;
+      if (flat === null) return showError(trmErr, "The flat late fee should be a plain amount, for example 25.");
+      var nums = { dep: num("trm-deposit"), pct: num("trm-pct"), disc: num("trm-disc"), days: num("trm-disc-days") };
+      for (var k in nums) if (!isFinite(nums[k])) return showError(trmErr, "Use plain numbers for percentages and days, for example 2 or 1.5.");
+      var r = T.paymentTerms({
+        netDays: net, depositPct: nums.dep, discountPct: nums.disc, discountDays: nums.days,
+        lateFlatMinor: flat, latePctPerMonth: nums.pct, currency: cur,
+        methods: checked("trm-method"), otherMethods: val("trm-other"),
+      });
+      if (!r.ok) return showError(trmErr, r.error);
+      lastTerms = r;
+      setText("trm-block", r.block);
+      $("trm-line").value = r.oneLine;
+      reveal(trmOut);
+    });
+    copyButton($("trm-copy"), function () { return lastTerms ? lastTerms.block : ""; });
+    copyButton($("trm-copy-line"), function () { return lastTerms ? lastTerms.oneLine : ""; });
+  }
 })();

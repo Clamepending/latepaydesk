@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Payment Terms Generator: Examples and Wording (Free)</title>
+<meta name="description" content="Free invoice payment terms generator. Pick net 15, net 30 or due on receipt, add a deposit, early payment discount, your late fee and payment methods, and copy a clean payment terms block or one line.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/tools/payment-terms-generator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Invoice Payment Terms Generator: Examples and Wording (Free)">
+<meta property="og:description" content="Free invoice payment terms generator. Pick net 15, net 30 or due on receipt, add a deposit, early payment discount, your late fee and payment methods, and copy a clean payment terms block or one line.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/tools/payment-terms-generator/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/templates/site.css">
+<script>document.documentElement.className += ' js';</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Late Pay Desk invoice payment terms generator",
+  "url": "https://latepaydesk.vibe-research.net/tools/payment-terms-generator/",
+  "description": "Writes invoice payment terms wording (net days or due on receipt, deposit, early payment discount, late fee and payment methods) from the user's choices, in the browser.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What should I write for payment terms on an invoice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "State when payment is due (for example, within 30 days of the invoice date), any deposit, any early payment discount, any late fee you have agreed, and how the client can pay. Use the same wording on the contract and on every invoice."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does net 30 mean on an invoice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Payment is due 30 days after the invoice date. Some contracts count from the date the client receives the invoice instead; if yours does, say so in the terms."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does 2/10 net 30 mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The client may take a 2% discount if they pay within 10 days of the invoice date. Otherwise the full amount is due within 30 days."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is due on receipt better than net 30?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Due on receipt asks for payment straight away, which suits small jobs and new clients. Net 30 is common with businesses that pay on a monthly cycle. Pick what your clients can actually meet, then follow up the day after the due date."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I add a late fee to my payment terms?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, if the client agrees to it, ideally in the contract before the work starts. Use a rate you are allowed to charge where you and the client are; rules vary by place, and this is not legal advice."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this tool store my terms?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The wording is put together in your browser. Nothing you type is sent to us or stored."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="mark" href="/">Late Pay Desk</a>
+<nav><a href="/tools/">Free tools</a> <a href="/templates/">Templates</a> <a href="/#cli">Free CLI</a> <a href="/#waitlist">Waitlist</a></nav>
+</header>
+<main class="tool">
+<p class="crumbs"><a href="/">Home</a> / <a href="/tools/">Free tools</a></p>
+<h1>Invoice payment terms generator</h1>
+<div class="intro">
+<p>Clear terms make it easier to get paid on time. Choose when payment is due and what you accept, and get a payment terms block to paste on your invoice or contract, plus a one-line version for invoice footers.</p>
+</div>
+<p class="small privacy-line">Runs in your browser. What you type is not sent to us, and nothing is saved. <a href="/privacy/">Privacy</a></p>
+<noscript><p class="noscript">This tool runs in your browser and needs JavaScript, which is turned off. Nothing you type would be sent anywhere, but nothing can be calculated either. The explanation below still works, and the <a href="/templates/">email templates</a> need no JavaScript.</p></noscript>
+<form class="tool-form" id="trm-form" novalidate>
+<fieldset>
+<legend>When payment is due</legend>
+<div class="grid">
+<div class="field"><label for="trm-net">Payment terms</label><select id="trm-net"><option value="0">Due on receipt</option><option value="7">Net 7</option><option value="14">Net 14</option><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option><option value="custom">Custom number of days</option></select></div>
+<div class="field" id="trm-custom-wrap"><label for="trm-custom">Days until due</label><input id="trm-custom" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="21"></div>
+<div class="field"><label for="trm-deposit">Deposit before work starts <span class="opt">(%, optional)</span></label><input id="trm-deposit" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Early payment discount <span class="opt">(optional)</span></legend>
+<div class="grid">
+<div class="field"><label for="trm-disc">Discount <span class="opt">(%)</span></label><input id="trm-disc" inputmode="decimal" autocomplete="off" placeholder="2"></div>
+<div class="field"><label for="trm-disc-days">If paid within <span class="opt">(days)</span></label><input id="trm-disc-days" type="number" min="1" max="364" step="1" inputmode="numeric" placeholder="10"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Late fee <span class="opt">(optional, your own rate)</span></legend>
+<div class="grid">
+<div class="field"><label for="trm-flat">Flat late fee <span class="opt">(amount)</span></label><input id="trm-flat" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<div class="field"><label for="trm-currency">Currency</label><select id="trm-currency"><option value="USD" selected>USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option><option value="INR">INR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="SGD">SGD</option></select></div>
+<div class="field"><label for="trm-pct">Interest, % per month <span class="opt">(simple)</span></label><input id="trm-pct" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+</div>
+<p class="note-law">Use the rate you have agreed or will agree with the client; rules vary by place.</p>
+</fieldset>
+<fieldset>
+<legend>Accepted payment methods</legend>
+<p class="check"><input type="checkbox" name="trm-method" id="trm-method-bank" value="bank" checked> <label for="trm-method-bank">Bank transfer</label></p>
+<p class="check"><input type="checkbox" name="trm-method" id="trm-method-card" value="card"> <label for="trm-method-card">Credit or debit card</label></p>
+<p class="check"><input type="checkbox" name="trm-method" id="trm-method-paypal" value="paypal"> <label for="trm-method-paypal">PayPal</label></p>
+<p class="check"><input type="checkbox" name="trm-method" id="trm-method-check" value="check"> <label for="trm-method-check">Check</label></p>
+<div class="grid"><div class="field wide"><label for="trm-other">Other methods <span class="opt">(optional, separate with commas)</span></label><input id="trm-other" autocomplete="off" placeholder="Wise, Venmo"></div></div>
+</fieldset>
+<button class="btn-tool" type="submit">Write the payment terms</button>
+<div id="trm-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="trm-result" hidden aria-labelledby="trm-result-h">
+<h2 id="trm-result-h">Your payment terms</h2>
+<div class="email" aria-live="polite">
+<pre id="trm-block"></pre>
+</div>
+<p class="btn-row"><button type="button" class="copy" id="trm-copy">Copy payment terms</button></p>
+<label for="trm-line" class="label-strong">One-line version</label>
+<textarea id="trm-line" rows="3" readonly></textarea>
+<p class="btn-row"><button type="button" class="copy" id="trm-copy-line">Copy one line</button></p>
+<p class="small">Put the same terms in your contract and on every invoice, so the client sees them before the work starts.</p>
+<aside class="tool-cta">
+<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tool-payment-terms-generator#waitlist">join the waitlist for the hosted version</a>.</p>
+</aside>
+</section>
+<section aria-labelledby="explain-h">
+<h2 id="explain-h">Common invoice payment terms, explained</h2>
+<p><strong>Due on receipt</strong> means the client should pay as soon as they get the invoice. It is common for small jobs and one-off clients. In practice, many clients still take a few days, so follow up promptly.</p>
+<p><strong>Net 15, Net 30, Net 60</strong> mean payment is due 15, 30 or 60 days after the invoice date. Net 30 is a common default for business clients. Larger companies sometimes ask for longer terms; agree them before the work starts, not on the invoice.</p>
+<p><strong>2/10 net 30</strong> is an early payment discount: the client may take 2% off if they pay within 10 days; otherwise the full amount is due in 30 days. Offer one only if the discount is worth getting paid sooner to you.</p>
+<p><strong>Deposit</strong> means part of the price is paid before work starts, and the balance is due on the stated terms. It is common for new clients and larger projects.</p>
+<p><strong>Late fee.</strong> A flat fee, monthly interest or both, charged when a payment is late. Enter your own rate: this tool does not suggest one. A late fee is easiest to enforce when the client agreed to it before the work started, and some places limit late fees or interest. This is not legal advice.</p>
+<p>Say how to pay, and ask for the invoice number with each payment so you can match it. When an invoice does go overdue, the <a href="/tools/late-fee-calculator/">late fee calculator</a> and the <a href="/tools/payment-reminder-generator/">reminder generator</a> use the same terms.</p>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>What should I write for payment terms on an invoice?</summary><p>State when payment is due (for example, within 30 days of the invoice date), any deposit, any early payment discount, any late fee you have agreed, and how the client can pay. Use the same wording on the contract and on every invoice.</p></details>
+<details><summary>What does net 30 mean on an invoice?</summary><p>Payment is due 30 days after the invoice date. Some contracts count from the date the client receives the invoice instead; if yours does, say so in the terms.</p></details>
+<details><summary>What does 2/10 net 30 mean?</summary><p>The client may take a 2% discount if they pay within 10 days of the invoice date. Otherwise the full amount is due within 30 days.</p></details>
+<details><summary>Is due on receipt better than net 30?</summary><p>Due on receipt asks for payment straight away, which suits small jobs and new clients. Net 30 is common with businesses that pay on a monthly cycle. Pick what your clients can actually meet, then follow up the day after the due date.</p></details>
+<details><summary>Can I add a late fee to my payment terms?</summary><p>Yes, if the client agrees to it, ideally in the contract before the work starts. Use a rate you are allowed to charge where you and the client are; rules vary by place, and this is not legal advice.</p></details>
+<details><summary>Does this tool store my terms?</summary><p>No. The wording is put together in your browser. Nothing you type is sent to us or stored.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">More free tools and templates</h2>
+<ul>
+<li><a href="/tools/late-fee-calculator/">Late fee calculator</a></li>
+<li><a href="/tools/payment-reminder-generator/">Payment reminder email generator</a></li>
+<li><a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></li>
+<li><a href="/tools/final-notice-letter/">Final payment notice letter</a></li>
+<li><a href="/templates/how-to-ask-client-for-payment">How to ask a client for payment politely</a></li>
+<li><a href="/templates/overdue-invoice-email-template">Overdue invoice email templates</a></li>
+<li><a href="/templates/">All payment reminder templates</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p class="legal">These tools are general help with arithmetic and wording, not legal or tax advice. Rules on late fees, interest and debt collection differ by country and state. Charge only what your contract or invoice terms allow.</p>
+<p><a href="/tools/late-fee-calculator/">Late fee calculator</a> · <a href="/tools/payment-reminder-generator/">Payment reminder email generator</a> · <a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a> · <a href="/tools/final-notice-letter/">Final payment notice letter</a> · <a href="/tools/payment-terms-generator/">Invoice payment terms generator</a></p>
+<p>Late Pay Desk. A small independent tool, not affiliated with Anthropic or any accounting or payments company. <a href="/">Home</a> · <a href="/tools/">Free tools</a> · <a href="/templates/">Templates</a> · <a href="/privacy/">Privacy</a></p>
+<!-- Generated by landing/build.py from landing/tools_content.py. Edit that, not this file. -->
+</footer>
+</div>
+<script src="/tools/tools.js"></script>
+<script src="/tools/tools-ui.js"></script>
+</body>
+</html>

@@ -12,16 +12,17 @@ TOOLS_LEGAL_NOTE = (
 )
 
 HUB = {
-    "title": "Free Invoice Tools for Freelancers: Late Fee, Reminder Email, Follow-up Dates",
+    "title": "Free Invoice Tools for Freelancers: Late Fee, Reminders, Final Notice, Payment Terms",
     "description": (
-        "Free, no-signup tools for getting paid: a late fee calculator for invoices, a payment "
-        "reminder email generator, and an invoice follow-up schedule with a calendar file. "
-        "Runs in your browser."
+        "Free, no-signup tools for getting paid: a late fee calculator, a payment reminder email "
+        "generator, an invoice follow-up schedule, a final payment notice letter and invoice "
+        "payment terms wording. Runs in your browser."
     ),
     "h1": "Free tools for chasing unpaid invoices",
     "intro": [
-        "Three small tools for the moment an invoice goes quiet. No sign-up, nothing to install, "
-        "and nothing you type leaves your browser.",
+        "Five small tools for getting paid: set clear payment terms before the work starts, then "
+        "chase politely when an invoice goes quiet. No sign-up, nothing to install, and nothing "
+        "you type leaves your browser.",
     ],
     "faq": [
         ("Are these tools free?",
@@ -202,33 +203,198 @@ TOOLS = [
         ],
         "related_templates": ["payment-reminder-email-templates", "partial-payment-follow-up-email"],
     },
+    {
+        "slug": "final-notice-letter",
+        "short": "Final payment notice letter",
+        "card": "Write a firm, professional final notice before collections, with a pay-by date "
+                "and only the next steps you choose. Copy it or download it as a text file.",
+        "title": "Final Notice Before Collections: Free Final Payment Notice Letter Generator",
+        "description": (
+            "Free final payment notice generator. Enter the client, invoice, amount, due date and "
+            "reminders sent, set a pay-by date and pick your next steps. Get a firm, professional "
+            "letter to copy or download. No sign-up."
+        ),
+        "h1": "Final payment notice letter generator",
+        "intro": [
+            "When friendly and firm reminders have not worked, a final notice sets one last date "
+            "to pay and says plainly what happens next. Fill in the details, tick only the steps "
+            "you will actually take, and get a letter you can email, print or post.",
+        ],
+        "app_name": "Late Pay Desk final payment notice generator",
+        "app_desc": "Drafts a final payment notice letter for an overdue invoice, with a pay-by "
+                    "date and only the next steps the user selects, in the browser.",
+        "explainer_title": "What a good final notice does",
+        "explainer": [
+            "<strong>It states the facts.</strong> The invoice number, the amount, the original due "
+            "date, how many days overdue it is and how many times you have already followed up. "
+            "No adjectives, no blame.",
+            "<strong>It sets one clear date.</strong> The letter asks for payment by a specific day, "
+            "7 days after the letter by default, so the client has time to arrange it.",
+            "<strong>It says what happens next, and only what you will do.</strong> You choose the "
+            "consequences: pausing further work, adding the late fee in your agreement, or referring "
+            "the balance to a small claims court or a collection service. The letter never adds a "
+            "step you did not pick. If you pick none, it sets the date and invites the client to "
+            "raise any problem with the invoice.",
+            "<strong>It leaves a door open.</strong> Offering a payment plan can get a reply from "
+            "a client who cannot pay in full right now. You can switch it off.",
+            "<strong>This is not legal advice.</strong> Only state consequences you are prepared and "
+            "allowed to follow through on. Rules on late fees, stopping work, small claims and debt "
+            "collection differ by country and state.",
+            "The wording matches the final tone of the free Late Pay Desk CLI and the "
+            "<a href=\"/templates/payment-reminder-email-templates\">final reminder template</a>, so "
+            "it reads as the natural last step after a friendly and a firm reminder.",
+        ],
+        "faq": [
+            ("What is a final notice before collections?",
+             "It is the last message you send about an unpaid invoice before taking a further step, "
+             "such as handing the debt to a collection service or filing a small claim. It restates "
+             "what is owed, sets a final date to pay and says what you will do if the date passes."),
+            ("What should a final payment notice include?",
+             "Your business and the client's name, the invoice number or numbers, the amount, the "
+             "original due date, the reminders you have already sent, a pay-by date and the next "
+             "step you will take. Keep it short and factual, and say how to pay."),
+            ("How long should I give the client to pay after a final notice?",
+             "Seven days is a common choice and is the default here. Give at least a few working "
+             "days, and allow for time to post the letter if you are not sending it by email."),
+            ("Can I threaten collections or court in a final notice?",
+             "Only mention a step you genuinely intend to take and are allowed to take where you "
+             "and the client are. Stating a consequence you never follow through on weakens every "
+             "future notice, and some places restrict what a creditor may say. This is not legal "
+             "advice; check your local rules."),
+            ("Should a final notice be my first reminder?",
+             "Usually not. Send a friendly reminder and then a firm one first. Jumping straight to "
+             "a final notice can sour a working relationship over what may be a simple oversight."),
+            ("Is my client's information sent anywhere?",
+             "No. The letter is written in your browser, and the text file is saved straight to "
+             "your device. Nothing you type is sent to us or stored."),
+        ],
+        "related_templates": ["payment-reminder-email-templates", "overdue-invoice-email-template",
+                              "missed-payment-promise-email"],
+    },
+    {
+        "slug": "payment-terms-generator",
+        "short": "Invoice payment terms generator",
+        "card": "Write clear payment terms for your invoices and contracts: net days or due on "
+                "receipt, deposit, early payment discount, late fee and payment methods.",
+        "title": "Invoice Payment Terms Generator: Examples and Wording (Free)",
+        "description": (
+            "Free invoice payment terms generator. Pick net 15, net 30 or due on receipt, add a "
+            "deposit, early payment discount, your late fee and payment methods, and copy a clean "
+            "payment terms block or one line."
+        ),
+        "h1": "Invoice payment terms generator",
+        "intro": [
+            "Clear terms make it easier to get paid on time. Choose when payment is due and "
+            "what you accept, and get a payment terms block to paste on your invoice or contract, "
+            "plus a one-line version for invoice footers.",
+        ],
+        "app_name": "Late Pay Desk invoice payment terms generator",
+        "app_desc": "Writes invoice payment terms wording (net days or due on receipt, deposit, "
+                    "early payment discount, late fee and payment methods) from the user's choices, "
+                    "in the browser.",
+        "explainer_title": "Common invoice payment terms, explained",
+        "explainer": [
+            "<strong>Due on receipt</strong> means the client should pay as soon as they get the "
+            "invoice. It is common for small jobs and one-off clients. In practice, many clients "
+            "still take a few days, so follow up promptly.",
+            "<strong>Net 15, Net 30, Net 60</strong> mean payment is due 15, 30 or 60 days after "
+            "the invoice date. Net 30 is a common default for business clients. Larger companies "
+            "sometimes ask for longer terms; agree them before the work starts, not on the invoice.",
+            "<strong>2/10 net 30</strong> is an early payment discount: the client may take 2% off "
+            "if they pay within 10 days; otherwise the full amount is due in 30 days. Offer one "
+            "only if the discount is worth getting paid sooner to you.",
+            "<strong>Deposit</strong> means part of the price is paid before work starts, and the "
+            "balance is due on the stated terms. It is common for new clients and larger projects.",
+            "<strong>Late fee.</strong> A flat fee, monthly interest or both, charged when a "
+            "payment is late. Enter your own rate: this tool does not suggest one. A late fee is "
+            "easiest to enforce when the client agreed to it before the work started, and some "
+            "places limit late fees or interest. This is not legal advice.",
+            "Say how to pay, and ask for the invoice number with each payment so you can match it. "
+            "When an invoice does go overdue, the <a href=\"/tools/late-fee-calculator/\">late fee "
+            "calculator</a> and the <a href=\"/tools/payment-reminder-generator/\">reminder "
+            "generator</a> use the same terms.",
+        ],
+        "faq": [
+            ("What should I write for payment terms on an invoice?",
+             "State when payment is due (for example, within 30 days of the invoice date), any "
+             "deposit, any early payment discount, any late fee you have agreed, and how the "
+             "client can pay. Use the same wording on the contract and on every invoice."),
+            ("What does net 30 mean on an invoice?",
+             "Payment is due 30 days after the invoice date. Some contracts count from the date "
+             "the client receives the invoice instead; if yours does, say so in the terms."),
+            ("What does 2/10 net 30 mean?",
+             "The client may take a 2% discount if they pay within 10 days of the invoice date. "
+             "Otherwise the full amount is due within 30 days."),
+            ("Is due on receipt better than net 30?",
+             "Due on receipt asks for payment straight away, which suits small jobs and new "
+             "clients. Net 30 is common with businesses that pay on a monthly cycle. Pick what "
+             "your clients can actually meet, then follow up the day after the due date."),
+            ("Can I add a late fee to my payment terms?",
+             "Yes, if the client agrees to it, ideally in the contract before the work starts. "
+             "Use a rate you are allowed to charge where you and the client are; rules vary by "
+             "place, and this is not legal advice."),
+            ("Does this tool store my terms?",
+             "No. The wording is put together in your browser. Nothing you type is sent to us or "
+             "stored."),
+        ],
+        "related_templates": ["how-to-ask-client-for-payment", "overdue-invoice-email-template"],
+    },
 ]
 
-# One contextual link per template page: (tool slug, sentence before the link, link text).
+# Options for the final notice generator: (key in tools.js NEXT_STEPS, checkbox label).
+FINAL_NOTICE_STEPS = [
+    ("pause", "Pause further work until the account is settled"),
+    ("late-fee", "Apply the late fee in our agreement"),
+    ("recovery", "Refer the balance to small claims or a collection service"),
+]
+
+FINAL_NOTICE_NOTE = (
+    "This is not legal advice. Only state consequences you are prepared and allowed to follow "
+    "through on."
+)
+
+# Payment methods for the payment terms generator: (key in tools.js METHOD_LABELS, label).
+PAYMENT_METHODS = [
+    ("bank", "Bank transfer"),
+    ("card", "Credit or debit card"),
+    ("paypal", "PayPal"),
+    ("check", "Check"),
+]
+
+# Contextual links per template page: [(tool slug, sentence before the link, link text)].
 TEMPLATE_TOOL_LINKS = {
-    "payment-reminder-email-templates": (
-        "payment-reminder-generator",
-        "Want it filled in for you?",
-        "Generate a reminder with your client, amount and dates",
-    ),
-    "how-to-ask-client-for-payment": (
-        "payment-reminder-generator",
-        "Not sure which tone to use?",
-        "The reminder generator picks it from how late the invoice is",
-    ),
-    "overdue-invoice-email-template": (
-        "late-fee-calculator",
-        "If your contract sets a late fee,",
-        "work out the fee to date with the late fee calculator",
-    ),
-    "missed-payment-promise-email": (
-        "payment-reminder-generator",
-        "Enter the promised date in the",
-        "payment reminder generator and it writes the missed-promise line for you",
-    ),
-    "partial-payment-follow-up-email": (
-        "invoice-follow-up-schedule",
-        "Planning when to chase the balance?",
-        "Get the reminder dates as a calendar file",
-    ),
+    "payment-reminder-email-templates": [
+        ("payment-reminder-generator",
+         "Want it filled in for you?",
+         "Generate a reminder with your client, amount and dates"),
+        ("final-notice-letter",
+         "Ready for the last one?",
+         "Write a final notice letter with your own pay-by date and next steps"),
+    ],
+    "how-to-ask-client-for-payment": [
+        ("payment-reminder-generator",
+         "Not sure which tone to use?",
+         "The reminder generator picks it from how late the invoice is"),
+        ("payment-terms-generator",
+         "For the next invoice,",
+         "write clear payment terms so the due date is never in doubt"),
+    ],
+    "overdue-invoice-email-template": [
+        ("late-fee-calculator",
+         "If your contract sets a late fee,",
+         "work out the fee to date with the late fee calculator"),
+        ("final-notice-letter",
+         "Still unpaid after two reminders?",
+         "Generate a final notice before collections"),
+    ],
+    "missed-payment-promise-email": [
+        ("payment-reminder-generator",
+         "Enter the promised date in the",
+         "payment reminder generator and it writes the missed-promise line for you"),
+    ],
+    "partial-payment-follow-up-email": [
+        ("invoice-follow-up-schedule",
+         "Planning when to chase the balance?",
+         "Get the reminder dates as a calendar file"),
+    ],
 }

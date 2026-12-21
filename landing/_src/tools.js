@@ -328,6 +328,167 @@
     return lines.map(icsFold).join("\r\n") + "\r\n";
   }
 
+  // ---------------------------------------------------------------- lists
+
+  // "a", "a and b", "a, b and c".
+  function joinList(xs) {
+    if (xs.length <= 1) return xs.join("");
+    return xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+  }
+
+  // "INV-1, INV-2; INV-3" or one per line -> ["INV-1", "INV-2", "INV-3"], no repeats.
+  function splitInvoices(s) {
+    var out = [];
+    String(s || "").split(/[,;\n]+|\s+and\s+|\s+&\s+/).forEach(function (x) {
+      x = x.trim();
+      if (x && out.indexOf(x) < 0) out.push(x);
+    });
+    return out;
+  }
+
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+  // ---------------------------------------------------------------- final notice letter
+
+  /* The consequences a user can choose to state. The letter states only the
+   * ones picked, in this order, and nothing else. */
+  var NEXT_STEPS = {
+    pause: "pause any further work until the account is settled",
+    "late-fee": "add the late fee set out in our agreement",
+    recovery: "refer the unpaid balance to a small claims court or a collection service",
+  };
+  var NEXT_STEP_ORDER = ["pause", "late-fee", "recovery"];
+
+  /* o: business, client, invoices (array), amountMinor, currency, due (the
+   * original due date, the earliest one if several), today (the letter date),
+   * remindersSent, lastReminder (date or null), payBy (date), steps (keys of
+   * NEXT_STEPS), offerPlan (bool), howToPay (text, optional).
+   * Wording follows the CLI's final tone (core.draft_reminder): "This is my
+   * final reminder about ...", "Please arrange payment by ...", the payment
+   * plan line and "Regards,". Returns { subject, letter, daysOverdue, warnings }. */
+  function finalNoticeLetter(o) {
+    var d = daysBetween(o.due, o.today);
+    var sent = Math.max(0, Math.floor(o.remindersSent || 0));
+    var invs = (o.invoices || []).filter(Boolean);
+    var many = invs.length > 1;
+    var nos = invs.length ? joinList(invs) : "[invoice number]";
+    var amt = formatMoney(o.amountMinor, o.currency);
+    var due = longDate(o.due);
+    var biz = String(o.business || "").trim() || "[Your business name]";
+    var client = String(o.client || "").trim() || "[Client name]";
+    var steps = NEXT_STEP_ORDER.filter(function (k) { return (o.steps || []).indexOf(k) >= 0; });
+
+    var subject = "Final notice: " + (many ? "invoices " : "invoice ") + nos + " (" + amt + "), " +
+      plural(d, "day") + " overdue";
+    var re = "Re: Final notice for " + (many ? "invoices " : "invoice ") + nos + " (" + amt + (many ? " in total" : "") + ")";
+
+    var opening = many
+      ? "This is my final reminder about invoices " + nos + ", " + amt + " in total. The earliest was due on " +
+        due + " and is now " + plural(d, "day") + " overdue."
+      : "This is my final reminder about invoice " + nos + " for " + amt + ", due on " + due +
+        " and now " + plural(d, "day") + " overdue.";
+    if (sent > 0) opening += " I have followed up " + plural(sent, "time") + " so far.";
+    if (o.lastReminder) opening += " I last wrote about it on " + longDate(o.lastReminder) + ".";
+
+    var pay = "Please arrange payment of " + amt + " by " + longDate(o.payBy) + ".";
+    var how = String(o.howToPay || "").trim();
+    if (how) pay += " " + (/[.!?]$/.test(how) ? how : how + ".");
+
+    var next;
+    if (steps.length === 1) {
+      next = "If payment has not arrived by then, I will " + NEXT_STEPS[steps[0]] + ".";
+    } else if (steps.length > 1) {
+      next = "If payment has not arrived by then, I will:\n" +
+        steps.map(function (k) { return "- " + NEXT_STEPS[k]; }).join("\n");
+    } else {
+      next = "If there is a problem with the " + (many ? "invoices" : "invoice") +
+        ", please tell me before then so we can sort it out.";
+    }
+
+    var parts = [biz, longDate(o.today), client, re, "Dear " + client + ",", opening, pay, next];
+    if (o.offerPlan) parts.push("If something is holding this up, reply and we can agree a payment plan.");
+    parts.push("Regards,\n" + biz);
+    var letter = parts.join("\n\n") + "\n";
+
+    var warnings = [];
+    if (sent === 0) warnings.push("A final notice usually follows at least one earlier reminder. If this is your first message about the invoice, a friendly or firm reminder may work better.");
+    if (daysBetween(o.today, o.payBy) < 1) warnings.push("The pay-by date is not after the letter date. Give the client at least a few days.");
+    return { subject: subject, letter: letter, daysOverdue: d, steps: steps, warnings: warnings };
+  }
+
+  // ---------------------------------------------------------------- payment terms
+
+  var METHOD_LABELS = {
+    bank: "bank transfer",
+    card: "credit or debit card",
+    paypal: "PayPal",
+    check: "check",
+  };
+  var METHOD_ORDER = ["bank", "card", "paypal", "check"];
+
+  /* o: netDays (0 = due on receipt), depositPct, discountPct, discountDays,
+   * lateFlatMinor, latePctPerMonth, currency, methods (keys of METHOD_LABELS),
+   * otherMethods (free text).
+   * Returns { ok: true, lines, block, oneLine } or { ok: false, error }.
+   * It only restates what the user entered; it never suggests a rate. */
+  function paymentTerms(o) {
+    var net = Math.floor(Number(o.netDays) || 0);
+    var dep = Number(o.depositPct) || 0;
+    var disc = Number(o.discountPct) || 0;
+    var discDays = Math.floor(Number(o.discountDays) || 0);
+    var flat = o.lateFlatMinor || 0;
+    var pct = Number(o.latePctPerMonth) || 0;
+    var cur = o.currency || "USD";
+    if (net < 0 || net > 365) return { ok: false, error: "Payment terms should be from 0 to 365 days." };
+    if (dep < 0 || dep >= 100) return { ok: false, error: "The deposit should be a percentage above 0 and below 100." };
+    if (pct < 0 || pct > 100) return { ok: false, error: "The late fee percentage should be between 0 and 100." };
+    if (disc < 0 || disc >= 100) return { ok: false, error: "The early payment discount should be a percentage above 0 and below 100." };
+    if (disc > 0) {
+      if (net === 0) return { ok: false, error: "An early payment discount needs net terms. With due on receipt there is no earlier date to reward." };
+      if (discDays < 1 || discDays >= net) return { ok: false, error: "The discount window should be at least 1 day and shorter than the net terms, for example 10 days with net 30." };
+    }
+
+    var lines = [], short = [];
+    var termName = net === 0 ? "Due on receipt" : "Net " + net;
+    var dueText = net === 0 ? "on receipt of this invoice" : "within " + plural(net, "day") + " of the invoice date (Net " + net + ")";
+    if (dep > 0) {
+      lines.push("A deposit of " + trimNum(dep) + "% of the total is due before work starts. The balance is due " + dueText + ".");
+      short.push(trimNum(dep) + "% deposit before work starts, balance " + (net === 0 ? "due on receipt" : "net " + net));
+    } else {
+      lines.push("Payment is due " + dueText + ".");
+      short.push(termName);
+    }
+    if (disc > 0) {
+      lines.push("Early payment discount: " + trimNum(disc) + "% off the amount due if paid in full within " +
+        plural(discDays, "day") + " of the invoice date (" + trimNum(disc) + "/" + discDays + " net " + net + ").");
+      short.push(trimNum(disc) + "% off if paid within " + plural(discDays, "day"));
+    }
+    if (flat || pct) {
+      var fee = [];
+      if (flat) fee.push("a one-time late fee of " + formatMoney(flat, cur));
+      if (pct) fee.push("simple interest of " + trimNum(pct) + "% per month on the overdue amount until it is paid");
+      lines.push("Late payment: amounts not paid by the due date are charged " + fee.join(", plus ") + ".");
+      var feeShort = [];
+      if (flat) feeShort.push(formatMoney(flat, cur));
+      if (pct) feeShort.push(trimNum(pct) + "% per month");
+      short.push("late fee " + feeShort.join(" plus "));
+    }
+    var methods = METHOD_ORDER.filter(function (k) { return (o.methods || []).indexOf(k) >= 0; })
+      .map(function (k) { return METHOD_LABELS[k]; });
+    String(o.otherMethods || "").split(/[,;\n]+/).forEach(function (x) {
+      x = x.trim();
+      if (x && methods.indexOf(x) < 0) methods.push(x);
+    });
+    if (methods.length) {
+      var m = joinList(methods);
+      lines.push("Accepted payment methods: " + m + ".");
+      short.push("pay by " + m);
+    }
+    lines.push("Please include the invoice number with your payment.");
+    var oneLine = "Payment terms: " + short.map(function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }).join(". ") + ".";
+    return { ok: true, lines: lines, block: "Payment terms\n" + lines.join("\n"), oneLine: oneLine };
+  }
+
   // ---------------------------------------------------------------- ref
 
   // A ?ref= value worth passing on: letters, digits and dashes, at most 40.
@@ -342,6 +503,9 @@
     ageRung: ageRung, suggestTone: suggestTone, draftReminder: draftReminder,
     followUpSchedule: followUpSchedule, scheduleIcs: scheduleIcs, icsFold: icsFold,
     cleanRef: cleanRef,
+    joinList: joinList, splitInvoices: splitInvoices,
+    NEXT_STEPS: NEXT_STEPS, finalNoticeLetter: finalNoticeLetter,
+    METHOD_LABELS: METHOD_LABELS, paymentTerms: paymentTerms,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.LPDTools = api;

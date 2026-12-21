@@ -258,3 +258,168 @@ test("money formatting matches core.format_money", () => {
   const got = oracle({ tones: [], drafts: [], money }).money;
   money.forEach(([m, c], i) => assert.equal(T.formatMoney(m, c), got[i]));
 });
+
+// ------------------------------------------------------------------ lists
+
+test("joinList and splitInvoices", () => {
+  assert.equal(T.joinList([]), "");
+  assert.equal(T.joinList(["a"]), "a");
+  assert.equal(T.joinList(["a", "b"]), "a and b");
+  assert.equal(T.joinList(["a", "b", "c"]), "a, b and c");
+  assert.deepEqual(T.splitInvoices("INV-1, INV-2;INV-3\nINV-1"), ["INV-1", "INV-2", "INV-3"]);
+  assert.deepEqual(T.splitInvoices("INV-1 and INV-2"), ["INV-1", "INV-2"]);
+  assert.deepEqual(T.splitInvoices("  "), []);
+});
+
+// ------------------------------------------------------------------ final notice letter
+
+const fin = {
+  business: "Rivera Design", client: "Acme Ltd", invoices: ["INV-0042"], amountMinor: 185000, currency: "USD",
+  due: D("2026-11-01"), today: D("2026-12-20"), payBy: D("2026-12-27"), remindersSent: 2,
+  lastReminder: null, steps: [], offerPlan: true, howToPay: "",
+};
+
+test("final notice: facts, pay-by date and the CLI's final-tone wording", () => {
+  const r = T.finalNoticeLetter({ ...fin, steps: ["pause"] });
+  assert.equal(r.daysOverdue, 49);
+  assert.equal(r.subject, "Final notice: invoice INV-0042 ($1,850.00), 49 days overdue");
+  assert.equal(r.letter,
+    "Rivera Design\n\nDecember 20, 2026\n\nAcme Ltd\n\n" +
+    "Re: Final notice for invoice INV-0042 ($1,850.00)\n\nDear Acme Ltd,\n\n" +
+    "This is my final reminder about invoice INV-0042 for $1,850.00, due on November 1, 2026 and now " +
+    "49 days overdue. I have followed up 2 times so far.\n\n" +
+    "Please arrange payment of $1,850.00 by December 27, 2026.\n\n" +
+    "If payment has not arrived by then, I will pause any further work until the account is settled.\n\n" +
+    "If something is holding this up, reply and we can agree a payment plan.\n\n" +
+    "Regards,\nRivera Design\n");
+  assert.deepEqual(r.warnings, []);
+});
+
+test("final notice shares its key sentences with core.draft_reminder's final tone", () => {
+  const cli = oracle({ tones: [], money: [], drafts: [{ id: 0, invoice: "INV-0042", sender: "Rivera Design",
+    currency: "USD", amount: "1850.00", today: "2026-12-20", due: "2026-11-01", tone: "final" }] }).drafts[0];
+  const r = T.finalNoticeLetter({ ...fin, remindersSent: 0 });
+  assert.equal(r.subject, cli.subject);
+  assert.ok(cli.body.includes("This is my final reminder about invoice INV-0042 for $1,850.00, due on November 1, 2026 and now 49 days overdue."));
+  assert.ok(r.letter.includes("This is my final reminder about invoice INV-0042 for $1,850.00, due on November 1, 2026 and now 49 days overdue."));
+  const plan = "If something is holding this up, reply and we can agree a payment plan.";
+  assert.ok(cli.body.includes(plan) && r.letter.includes(plan));
+  assert.ok(cli.body.includes("Please arrange payment by December 27, 2026."));
+  assert.ok(r.letter.includes("by December 27, 2026."));
+});
+
+test("final notice states only the next steps the user picked", () => {
+  const none = T.finalNoticeLetter(fin);
+  assert.doesNotMatch(none.letter, /pause|late fee|small claims|collection/i);
+  assert.match(none.letter, /If there is a problem with the invoice, please tell me before then so we can sort it out\./);
+  const fee = T.finalNoticeLetter({ ...fin, steps: ["late-fee"] });
+  assert.match(fee.letter, /I will add the late fee set out in our agreement\./);
+  assert.doesNotMatch(fee.letter, /pause|small claims|collection/i);
+  const all = T.finalNoticeLetter({ ...fin, steps: ["recovery", "pause", "late-fee", "bogus"] });
+  assert.match(all.letter, /I will:\n- pause any further work until the account is settled\n- add the late fee set out in our agreement\n- refer the unpaid balance to a small claims court or a collection service\n\n/);
+  assert.deepEqual(all.steps, ["pause", "late-fee", "recovery"]);
+  assert.doesNotMatch(T.finalNoticeLetter({ ...fin, offerPlan: false }).letter, /payment plan/);
+});
+
+test("final notice: several invoices, last reminder date, how to pay, placeholders", () => {
+  const r = T.finalNoticeLetter({ ...fin, invoices: ["INV-1", "INV-2", "INV-3"], remindersSent: 1,
+    lastReminder: D("2026-12-12"), howToPay: "Bank details are on the invoice" });
+  assert.equal(r.subject, "Final notice: invoices INV-1, INV-2 and INV-3 ($1,850.00), 49 days overdue");
+  assert.match(r.letter, /Re: Final notice for invoices INV-1, INV-2 and INV-3 \(\$1,850\.00 in total\)/);
+  assert.match(r.letter, /This is my final reminder about invoices INV-1, INV-2 and INV-3, \$1,850\.00 in total\. The earliest was due on November 1, 2026 and is now 49 days overdue\. I have followed up 1 time so far\. I last wrote about it on December 12, 2026\./);
+  assert.match(r.letter, /by December 27, 2026\. Bank details are on the invoice\.\n/);
+  assert.match(r.letter, /problem with the invoices,/);
+  const blank = T.finalNoticeLetter({ ...fin, business: "", client: " ", invoices: [] });
+  assert.ok(blank.letter.startsWith("[Your business name]\n\n"));
+  assert.match(blank.letter, /Dear \[Client name\],/);
+  assert.match(blank.subject, /invoice \[invoice number\]/);
+});
+
+test("final notice warns about a first-ever reminder and a pay-by date that is not later", () => {
+  const r = T.finalNoticeLetter({ ...fin, remindersSent: 0, payBy: D("2026-12-20") });
+  assert.equal(r.warnings.length, 2);
+  assert.doesNotMatch(r.letter, /followed up/);
+  for (const k of Object.keys(T.NEXT_STEPS)) assert.doesNotMatch(T.NEXT_STEPS[k], /\u2014/);
+  assert.doesNotMatch(T.finalNoticeLetter({ ...fin, steps: ["pause", "late-fee", "recovery"] }).letter, /\u2014/);
+});
+
+// ------------------------------------------------------------------ payment terms
+
+test("payment terms: net 30 with nothing else", () => {
+  const r = T.paymentTerms({ netDays: 30 });
+  assert.equal(r.ok, true);
+  assert.equal(r.block, "Payment terms\nPayment is due within 30 days of the invoice date (Net 30).\n" +
+    "Please include the invoice number with your payment.");
+  assert.equal(r.oneLine, "Payment terms: Net 30.");
+});
+
+test("payment terms: due on receipt", () => {
+  const r = T.paymentTerms({ netDays: 0, methods: ["card"] });
+  assert.equal(r.lines[0], "Payment is due on receipt of this invoice.");
+  assert.equal(r.oneLine, "Payment terms: Due on receipt. Pay by credit or debit card.");
+});
+
+test("payment terms: deposit, 2/10 net 30, late fee and methods", () => {
+  const r = T.paymentTerms({ netDays: 30, depositPct: 50, discountPct: 2, discountDays: 10,
+    lateFlatMinor: 2500, latePctPerMonth: 1.5, currency: "USD",
+    methods: ["paypal", "bank", "nope"], otherMethods: "Wise, PayPal" });
+  assert.deepEqual(r.lines, [
+    "A deposit of 50% of the total is due before work starts. The balance is due within 30 days of the invoice date (Net 30).",
+    "Early payment discount: 2% off the amount due if paid in full within 10 days of the invoice date (2/10 net 30).",
+    "Late payment: amounts not paid by the due date are charged a one-time late fee of $25.00, plus simple interest of 1.5% per month on the overdue amount until it is paid.",
+    "Accepted payment methods: bank transfer, PayPal and Wise.",
+    "Please include the invoice number with your payment.",
+  ]);
+  assert.equal(r.oneLine, "Payment terms: 50% deposit before work starts, balance net 30. 2% off if paid within 10 days. " +
+    "Late fee $25.00 plus 1.5% per month. Pay by bank transfer, PayPal and Wise.");
+  assert.doesNotMatch(r.block + r.oneLine, /\u2014/);
+});
+
+test("payment terms: late fee only states the user's own rate", () => {
+  assert.match(T.paymentTerms({ netDays: 14, latePctPerMonth: 1 }).block,
+    /charged simple interest of 1% per month on the overdue amount until it is paid\./);
+  assert.match(T.paymentTerms({ netDays: 14, lateFlatMinor: 4000, currency: "EUR" }).block,
+    /charged a one-time late fee of \u20ac40\.00\./);
+  assert.doesNotMatch(T.paymentTerms({ netDays: 14 }).block, /late/i);
+});
+
+test("payment terms validation", () => {
+  assert.equal(T.paymentTerms({ netDays: 0, discountPct: 2, discountDays: 10 }).ok, false);
+  assert.equal(T.paymentTerms({ netDays: 30, discountPct: 2, discountDays: 30 }).ok, false);
+  assert.equal(T.paymentTerms({ netDays: 30, discountPct: 2, discountDays: 0 }).ok, false);
+  assert.equal(T.paymentTerms({ netDays: 30, depositPct: 100 }).ok, false);
+  assert.equal(T.paymentTerms({ netDays: 30, latePctPerMonth: 101 }).ok, false);
+  assert.equal(T.paymentTerms({ netDays: 400 }).ok, false);
+  assert.equal(T.paymentTerms({ netDays: 1 }).lines[0], "Payment is due within 1 day of the invoice date (Net 1).");
+});
+
+// ------------------------------------------------------------------ built pages
+
+import { readFileSync, existsSync } from "node:fs";
+
+const SITE = join(HERE, "..", "..", "site");
+
+test("the new tool pages are built, linked and in the sitemap", () => {
+  const sitemap = readFileSync(join(SITE, "sitemap.xml"), "utf8");
+  const hub = readFileSync(join(SITE, "tools", "index.html"), "utf8");
+  const home = readFileSync(join(SITE, "index.html"), "utf8");
+  const tplIndex = readFileSync(join(SITE, "templates", "index.html"), "utf8");
+  for (const slug of ["final-notice-letter", "payment-terms-generator"]) {
+    const f = join(SITE, "tools", slug, "index.html");
+    assert.ok(existsSync(f), slug);
+    const page = readFileSync(f, "utf8");
+    assert.match(sitemap, new RegExp(`/tools/${slug}/</loc>`));
+    assert.ok(hub.includes(`href="/tools/${slug}/"`), "hub links " + slug);
+    assert.ok(home.includes(`href="tools/${slug}/"`), "home links " + slug);
+    assert.ok(tplIndex.includes(`href="../tools/${slug}/"`), "templates index links " + slug);
+    assert.ok(page.includes(`?ref=tool-${slug}#waitlist`), "CTA ref " + slug);
+    assert.match(page, /"@type": "FAQPage"/);
+    assert.match(page, /"@type": "WebApplication"/);
+    assert.doesNotMatch(page, /\u2014/);
+    // No third-party scripts: only our own two.
+    const srcs = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(srcs, ["/tools/tools.js", "/tools/tools-ui.js"]);
+  }
+  const fin = readFileSync(join(SITE, "tools", "final-notice-letter", "index.html"), "utf8");
+  assert.ok(fin.includes("This is not legal advice. Only state consequences you are prepared and allowed to follow through on."));
+});

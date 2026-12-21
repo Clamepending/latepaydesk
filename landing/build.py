@@ -37,6 +37,20 @@ OUT = ROOT / "site"
 TPL_DIR = OUT / "templates"
 TOOLS_DIR = OUT / "tools"
 LASTMOD = "2026-12-19"
+# Pages changed after LASTMOD, with the date they changed.
+LASTMOD_BY_PATH = {
+    "": "2026-12-20",
+    "templates/": "2026-12-20",
+    "tools/": "2026-12-20",
+    "templates/payment-reminder-email-templates": "2026-12-20",
+    "templates/overdue-invoice-email-template": "2026-12-20",
+    "templates/how-to-ask-client-for-payment": "2026-12-20",
+    "tools/late-fee-calculator/": "2026-12-20",
+    "tools/payment-reminder-generator/": "2026-12-20",
+    "tools/invoice-follow-up-schedule/": "2026-12-20",
+    "tools/final-notice-letter/": "2026-12-20",
+    "tools/payment-terms-generator/": "2026-12-20",
+}
 
 esc = html.escape
 
@@ -168,11 +182,11 @@ document.querySelectorAll('button.copy').forEach(function (b) {
 
 
 def tool_link(slug: str) -> str:
-    link = tc.TEMPLATE_TOOL_LINKS.get(slug)
-    if not link:
-        return ""
-    tool, before, text = link
-    return f'<p class="toollink">Free tool: {esc(before)} <a href="../tools/{tool}/">{esc(text)}</a>.</p>'
+    links = tc.TEMPLATE_TOOL_LINKS.get(slug, [])
+    return "\n".join(
+        f'<p class="toollink">Free tool: {esc(before)} <a href="../tools/{tool}/">{esc(text)}</a>.</p>'
+        for tool, before, text in links
+    )
 
 
 def render_page(p: dict) -> str:
@@ -272,7 +286,7 @@ def render_index() -> str:
 <p>Copy-paste emails for getting paid: from the first friendly nudge to a final notice, plus the awkward cases like missed promises and part payments. Every template says when to use it.</p>
 <p>They follow one tone ladder, so they work together: friendly, then firm, then final.</p>
 </div>
-<p class="toollink">Free tools: <a href="../tools/payment-reminder-generator/">generate a reminder with your own details</a>, <a href="../tools/late-fee-calculator/">calculate a late fee</a> or <a href="../tools/invoice-follow-up-schedule/">plan your follow-up dates</a>.</p>
+<p class="toollink">Free tools: <a href="../tools/payment-reminder-generator/">generate a reminder with your own details</a>, <a href="../tools/late-fee-calculator/">calculate a late fee</a>, <a href="../tools/invoice-follow-up-schedule/">plan your follow-up dates</a>, <a href="../tools/final-notice-letter/">write a final notice letter</a> or <a href="../tools/payment-terms-generator/">write payment terms for your invoices</a>.</p>
 <ul class="hub">
 {cards}
 </ul>
@@ -308,7 +322,7 @@ def render_sitemap() -> str:
     paths = (["", "templates/", "tools/", "privacy/"] + [f"templates/{p['slug']}" for p in content.PAGES]
              + [f"tools/{t['slug']}/" for t in tc.TOOLS])
     urls = "\n".join(
-        f"  <url><loc>{esc(SITE)}/{p}</loc><lastmod>{LASTMOD}</lastmod></url>" for p in paths
+        f"  <url><loc>{esc(SITE)}/{p}</loc><lastmod>{LASTMOD_BY_PATH.get(p, LASTMOD)}</lastmod></url>" for p in paths
     )
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 {placeholder_comment()}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -578,10 +592,115 @@ def form_schedule() -> str:
 </section>"""
 
 
+def form_final_notice() -> str:
+    steps = "\n".join(
+        f'<p class="check"><input type="checkbox" name="fin-step" id="fin-step-{k}" value="{k}"> <label for="fin-step-{k}">{esc(label)}</label></p>'
+        for k, label in tc.FINAL_NOTICE_STEPS
+    )
+    return f"""<form class="tool-form" id="fin-form" novalidate>
+<fieldset>
+<legend>Who and what</legend>
+<div class="grid">
+<div class="field"><label for="fin-business">Your business name</label><input id="fin-business" autocomplete="organization" placeholder="Rivera Design"></div>
+<div class="field"><label for="fin-client">Client name</label><input id="fin-client" autocomplete="off" placeholder="Acme Ltd"></div>
+<div class="field wide"><label for="fin-invoices">Invoice number(s) <span class="opt">(separate several with commas)</span></label><input id="fin-invoices" autocomplete="off" placeholder="INV-0042, INV-0047"></div>
+<div class="field"><label for="fin-amount">Amount owed <span class="opt">(total)</span></label><input id="fin-amount" inputmode="decimal" autocomplete="off" placeholder="1850.00" required></div>
+<div class="field"><label for="fin-currency">Currency</label><select id="fin-currency">{currency_options(other=True)}</select></div>
+<div class="field" id="fin-other-wrap"><label for="fin-currency-other">Currency code</label><input id="fin-currency-other" maxlength="3" autocomplete="off" placeholder="SEK"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Dates and reminders</legend>
+<div class="grid">
+<div class="field"><label for="fin-due">Original due date <span class="opt">(the earliest, if several)</span></label><input id="fin-due" type="date" required></div>
+<div class="field"><label for="fin-today">Date of this letter</label><input id="fin-today" type="date" data-today required></div>
+<div class="field"><label for="fin-sent">Reminders already sent</label><select id="fin-sent"><option value="0">None yet</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+<div class="field"><label for="fin-last">Date of your last reminder <span class="opt">(optional)</span></label><input id="fin-last" type="date"></div>
+<div class="field"><label for="fin-payby">Final pay-by date <span class="opt">(7 days out by default)</span></label><input id="fin-payby" type="date" required></div>
+<div class="field"><label for="fin-how">How to pay <span class="opt">(optional)</span></label><input id="fin-how" autocomplete="off" placeholder="Bank details are on the invoice"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>What happens if it is not paid</legend>
+<p class="small">The letter states only the steps you tick. Leave them all unticked to set the date without stating a consequence.</p>
+{steps}
+<p class="check"><input type="checkbox" id="fin-plan" checked> <label for="fin-plan">Offer to agree a payment plan</label></p>
+</fieldset>
+<p class="note-law">{esc(tc.FINAL_NOTICE_NOTE)}</p>
+<button class="btn-tool" type="submit">Write the final notice</button>
+<div id="fin-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="fin-result" hidden aria-labelledby="fin-result-h">
+<h2 id="fin-result-h">Your final notice <span class="tone tone-final">final</span></h2>
+<p class="tool-note" id="fin-warn" hidden></p>
+<div class="email" aria-live="polite">
+<p class="subj"><span>Email subject:</span> <span id="fin-subject" class="subj-text"></span></p>
+<pre id="fin-letter"></pre>
+</div>
+<p class="btn-row"><button type="button" class="copy" id="fin-copy">Copy letter</button> <button type="button" class="copy" id="fin-copy-subject">Copy subject</button> <button type="button" class="copy" id="fin-txt">Download as .txt</button></p>
+<p class="small">{esc(tc.FINAL_NOTICE_NOTE)} Read it once before sending.</p>
+{tool_cta("final-notice-letter")}
+</section>"""
+
+
+def form_payment_terms() -> str:
+    methods = "\n".join(
+        f'<p class="check"><input type="checkbox" name="trm-method" id="trm-method-{k}" value="{k}"{" checked" if k == "bank" else ""}> <label for="trm-method-{k}">{esc(label)}</label></p>'
+        for k, label in tc.PAYMENT_METHODS
+    )
+    return f"""<form class="tool-form" id="trm-form" novalidate>
+<fieldset>
+<legend>When payment is due</legend>
+<div class="grid">
+<div class="field"><label for="trm-net">Payment terms</label><select id="trm-net"><option value="0">Due on receipt</option><option value="7">Net 7</option><option value="14">Net 14</option><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option><option value="custom">Custom number of days</option></select></div>
+<div class="field" id="trm-custom-wrap"><label for="trm-custom">Days until due</label><input id="trm-custom" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="21"></div>
+<div class="field"><label for="trm-deposit">Deposit before work starts <span class="opt">(%, optional)</span></label><input id="trm-deposit" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Early payment discount <span class="opt">(optional)</span></legend>
+<div class="grid">
+<div class="field"><label for="trm-disc">Discount <span class="opt">(%)</span></label><input id="trm-disc" inputmode="decimal" autocomplete="off" placeholder="2"></div>
+<div class="field"><label for="trm-disc-days">If paid within <span class="opt">(days)</span></label><input id="trm-disc-days" type="number" min="1" max="364" step="1" inputmode="numeric" placeholder="10"></div>
+</div>
+</fieldset>
+<fieldset>
+<legend>Late fee <span class="opt">(optional, your own rate)</span></legend>
+<div class="grid">
+<div class="field"><label for="trm-flat">Flat late fee <span class="opt">(amount)</span></label><input id="trm-flat" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<div class="field"><label for="trm-currency">Currency</label><select id="trm-currency">{currency_options()}</select></div>
+<div class="field"><label for="trm-pct">Interest, % per month <span class="opt">(simple)</span></label><input id="trm-pct" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+</div>
+<p class="note-law">Use the rate you have agreed or will agree with the client; rules vary by place.</p>
+</fieldset>
+<fieldset>
+<legend>Accepted payment methods</legend>
+{methods}
+<div class="grid"><div class="field wide"><label for="trm-other">Other methods <span class="opt">(optional, separate with commas)</span></label><input id="trm-other" autocomplete="off" placeholder="Wise, Venmo"></div></div>
+</fieldset>
+<button class="btn-tool" type="submit">Write the payment terms</button>
+<div id="trm-error" role="alert" hidden></div>
+</form>
+<section class="tool-result" id="trm-result" hidden aria-labelledby="trm-result-h">
+<h2 id="trm-result-h">Your payment terms</h2>
+<div class="email" aria-live="polite">
+<pre id="trm-block"></pre>
+</div>
+<p class="btn-row"><button type="button" class="copy" id="trm-copy">Copy payment terms</button></p>
+<label for="trm-line" class="label-strong">One-line version</label>
+<textarea id="trm-line" rows="3" readonly></textarea>
+<p class="btn-row"><button type="button" class="copy" id="trm-copy-line">Copy one line</button></p>
+<p class="small">Put the same terms in your contract and on every invoice, so the client sees them before the work starts.</p>
+{tool_cta("payment-terms-generator")}
+</section>"""
+
+
 TOOL_FORMS = {
     "late-fee-calculator": form_late_fee,
     "payment-reminder-generator": form_reminder,
     "invoice-follow-up-schedule": form_schedule,
+    "final-notice-letter": form_final_notice,
+    "payment-terms-generator": form_payment_terms,
 }
 
 
