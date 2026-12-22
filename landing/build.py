@@ -1034,6 +1034,8 @@ def main() -> None:
     (OUT / "index.html").write_text(render_landing())
     (OUT / "sitemap.xml").write_text(render_sitemap())
     (OUT / "robots.txt").write_text(render_robots())
+    # no-transform stops Cloudflare from adding its Web Analytics script, which the privacy page rules out.
+    (OUT / "_headers").write_text("/*\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n")
     (OUT / "404.html").write_text(render_404())
     (OUT / "privacy").mkdir(exist_ok=True)
     (OUT / "privacy" / "index.html").write_text(render_privacy())

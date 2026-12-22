@@ -582,3 +582,7 @@ test("no page on the site has an em dash or a third-party script", () => {
     for (const m of html.matchAll(/<script[^>]*src="([^"]+)"/g)) assert.ok(m[1].startsWith("/"), p + " " + m[1]);
   }
 });
+
+test("pages are served no-transform, so the host adds no analytics script", () => {
+  assert.match(readFileSync(new URL("../../site/_headers", import.meta.url), "utf8"), /^\/\*\n  Cache-Control:.*no-transform/);
+});
