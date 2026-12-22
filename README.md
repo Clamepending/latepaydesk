@@ -240,6 +240,7 @@ Layout:
 | `src/latepaydesk/` | The package: `core.py` (storage, ladder, reports), `cli.py`, `mcp_server.py`, `share.py` (opt-in ping) |
 | `tests/` | pytest suite, including an MCP smoke test that starts the real server and calls every tool |
 | `sample/` | Fictional invoices and the scripted walkthrough |
+| `landing/_src/card.js` | The "Before I start" client card: link format, reply parser and checklist. Cards live in the link's `#` fragment only |
 | `landing/` | Site generator (stdlib only). `brand.json` holds the name, repo and site URL |
 | `site/` | The built static site (landing page plus 5 template pages) |
 | `worker/` | Cloudflare Worker + D1: waitlist, admin count, opt-in ping. See [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md) |

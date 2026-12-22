@@ -4,7 +4,7 @@
 **Operator:** Mark Ogata, California, United States
 **Contact:** freshstream31@mail.grokbot.com
 **Effective date:** December 19, 2026
-**Updated:** December 21, 2026
+**Updated:** December 22, 2026
 
 This policy explains what information Late Pay Desk handles, where it is kept, and who can see it. In short: the current version runs on your own computer and does not send us anything.
 
@@ -65,6 +65,10 @@ Our own code never stores your IP address. To stop abuse of the waitlist and pin
 
 The free tools run in your browser; what you type is not sent to us. The calculator, reminder generator and follow-up schedule (under `/tools/`) work out their results with JavaScript on your device, make no network requests with your entries, and do not save them.
 
+**The "Before I start" client card** (`/tools/before-i-start/`) works through links that you and your client send each other. The names you type, and the answers your client picks (including an invoice inbox address, if they give one), are written into the part of the link after the `#` sign, or into text you copy. Browsers do not send that part of a link to a website, so nothing entered on the card reaches our server, and we cannot see, recover or delete a card. Anyone who has the link or the text can read what is in it, including the email or chat services you send it through. Our page never sends it for you.
+
+The card page sends us an anonymous event when a card link is copied, emailed or shared, when a card is opened, when answers are copied (as text or as a link), and when answers are turned into a checklist. We add one to that day's total. The event holds only its name and, for creating and answering, which button was used. No names, answers, email address, IP address or visitor id is stored with it.
+
 The site sets no cookies and runs no third-party analytics or scripts.
 
 **Counting arrivals.** When you arrive from outside the site, the page sends us one anonymous event with the page you landed on and where the visit came from: the short tag in the link you followed (for example `yt-gary-apc1`), or just "direct", "youtube", "search", "ai" or "other". We add one to that day's total. If you then tap, type or scroll, the page sends the same two facts once more, so we can tell people from automated link checks; it does not say what you tapped or typed. We do not receive the full address of the page you came from, and no IP address, visitor id or anything you typed is stored with the count.
@@ -111,7 +115,7 @@ We do not sell personal information.
 - **Local tool:** as long as you keep the files. Deleting the database file and `usage.json` removes everything. (`latepaydesk where` shows the location.)
 - **Waitlist:** see section 5.
 - **Opt-in pings:** 12 months after they are received, or sooner if you ask.
-- **Arrival counts:** daily totals that identify nobody; we may keep them.
+- **Arrival and client card counts:** daily totals that identify nobody; we may keep them.
 - **Price-test events:** they identify nobody; we delete them within 12 months, once the test is over.
 
 ## 9. Security

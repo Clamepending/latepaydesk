@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before I Start: Free Invoice Questions to Ask a New Client</title>
+<meta name="description" content="Free client card for freelancers. Send one link that asks about the PO number, invoice inbox, payment day, payment clock and approver, and get an invoice checklist back. No sign-up.">
+<link rel="canonical" href="https://latepaydesk.vibe-research.net/tools/before-i-start/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Late Pay Desk">
+<meta property="og:title" content="Before I Start: Free Invoice Questions to Ask a New Client">
+<meta property="og:description" content="Free client card for freelancers. Send one link that asks about the PO number, invoice inbox, payment day, payment clock and approver, and get an invoice checklist back. No sign-up.">
+<meta property="og:url" content="https://latepaydesk.vibe-research.net/tools/before-i-start/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/templates/site.css">
+<script>document.documentElement.className += ' js';</script>
+<link rel="stylesheet" href="/tools/card.css">
+<script>document.documentElement.className += /^#q=/.test(location.hash) ? ' card-ask' : /^#a=/.test(location.hash) ? ' card-answers' : ' card-create';</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Late Pay Desk Before I start client card",
+  "url": "https://latepaydesk.vibe-research.net/tools/before-i-start/",
+  "description": "Makes a link with five invoice questions for a new client and turns the client's answers into an invoice checklist, in the browser.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What should I ask a new client about invoicing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ask whether invoices need a PO number, which inbox takes them, what day payments usually run, when the payment clock starts and who approves invoices. Asking before the work starts is easier than asking after an invoice is late."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does the card work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You make a link and send it to your client yourself. They tap their answers and send them back to you as text or as a reply link. Open the link, or paste the text on this page, and you get the checklist. We never email your client."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where are the questions and answers stored?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only in the links. The details sit after the # sign in the web address, and browsers do not send that part to a website. Nothing entered on the card reaches our server. Anyone who has a link can read what is in it, so send it only to the people who need it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you count how the card is used?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, anonymously. We count how many cards are created, opened, answered and turned into a checklist, as daily totals. The counts hold no names, answers, emails or visitor ids."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if the client does not know an answer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every question has Not sure yet. The checklist lists what is still unknown and worded questions you can ask."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is the due date worked out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It adds your payment terms to the day the client says the clock starts: the invoice date, the day the invoice is received or the day it is approved. If your contract says something else, use your contract."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="mark" href="/">Late Pay Desk</a>
+<nav><a href="/tools/">Free tools</a> <a href="/templates/">Templates</a> <a href="/#cli">Free CLI</a> <a href="/#waitlist">Waitlist</a></nav>
+</header>
+<main class="tool">
+<p class="crumbs"><a href="/">Home</a> / <a href="/tools/">Free tools</a></p>
+<div class="on-create"><h1>Before I start: five invoice questions for a new client</h1>
+<div class="intro">
+<p>Send your client one friendly link at the start of a job. Whoever handles invoices taps five answers and sends them back, and you get a checklist for that client&#x27;s invoice.</p>
+</div>
+<p class="small privacy-line">The card and the answers live inside the links, not on our server, so nothing entered here reaches us. Anyone who has a link can read what is in it. <a href="/privacy/">Privacy</a></p>
+</div><noscript><p class="noscript">This tool runs in your browser and needs JavaScript, which is turned off. Nothing you type would be sent anywhere, but nothing can be calculated either. The explanation below still works, and the <a href="/templates/">email templates</a> need no JavaScript.</p></noscript>
+<div id="card" class="js-only">
+<div class="card-bad" id="card-bad" role="alert" hidden><p><strong>This card link is damaged or incomplete, so it was not opened.</strong> Ask the person who sent it for a new copy.</p></div>
+
+<div class="on-create">
+<form class="tool-form" id="card-form" novalidate>
+<fieldset>
+<legend>Make a card for your client</legend>
+<div class="grid">
+<div class="field"><label for="card-name">Your first name or business name <span class="opt">(optional)</span></label><input id="card-name" maxlength="40" autocomplete="off" placeholder="Rivera Design"></div>
+<div class="field"><label for="card-project">Project name <span class="opt">(optional)</span></label><input id="card-project" maxlength="60" autocomplete="off" placeholder="Website refresh"></div>
+</div>
+</fieldset>
+<div class="card-preview" aria-label="Preview of the card">
+<p class="card-kicker">What your client will see</p>
+<p class="card-title">A quick invoice check before the work starts.</p>
+<p id="card-preview-for" hidden></p>
+<ol id="card-preview-list"></ol>
+</div>
+<button class="btn-tool" type="submit">Get the link</button>
+</form>
+<section class="tool-result" id="card-share" hidden aria-labelledby="card-share-h">
+<h2 id="card-share-h" tabindex="-1">Send this link to your client</h2>
+<label for="card-link" class="label-strong">Card link</label>
+<input class="card-field" id="card-link" readonly>
+<p class="btn-row"><button type="button" class="copy" id="card-copy">Copy link</button> <a class="copy" id="card-mail" href="mailto:">Open in my email app</a> <button type="button" class="copy" id="card-native" hidden>Share</button></p>
+<p class="card-status" id="card-share-status" role="status"></p>
+<p class="card-note">The link holds only the names you typed above. Anyone with the link can read them. The email button opens a draft with no recipient. We never send email.</p>
+</section>
+<section class="card-box" aria-labelledby="card-paste-h">
+<h2 id="card-paste-h">Got their answers back?</h2>
+<form id="card-paste-form" novalidate>
+<label for="card-paste" class="label-strong">Paste the text or the reply link</label>
+<textarea id="card-paste" rows="4" maxlength="6000" autocomplete="off"></textarea>
+<button type="submit" class="copy">Make the checklist</button>
+<p class="card-status" id="card-paste-status" role="status"></p>
+</form>
+</section>
+<aside class="tool-cta">
+<p><strong>Want this to remember every client and promise?</strong> <a href="/#cli">Get the free CLI</a>, or <a data-waitlist href="/?ref=tool-before-i-start#waitlist">join the waitlist for the hosted version</a>.</p>
+</aside>
+</div>
+
+<div class="on-ask">
+<h1>A quick invoice check before the work starts.</h1>
+<p class="card-for" id="card-ask-for" hidden></p>
+<p>Five taps for whoever handles invoices. Skip anything you do not know; it goes back as Not sure yet.</p>
+<form class="tool-form" id="card-answer-form" novalidate>
+<fieldset class="card-q">
+<legend>Do you need a PO number on invoices?</legend>
+<div class="card-opts"><label class="card-opt"><input type="radio" name="card-po" value="y"><span>Yes</span></label><label class="card-opt"><input type="radio" name="card-po" value="n"><span>No</span></label><label class="card-opt"><input type="radio" name="card-po" value="dep"><span>It depends on the job</span></label><label class="card-opt unsure"><input type="radio" name="card-po" value="ns"><span>Not sure yet</span></label></div>
+</fieldset>
+<fieldset class="card-q">
+<legend>Which inbox takes invoices?</legend>
+<div class="card-opts"><label class="visually-hidden" for="card-inbox">Invoice email address</label><input id="card-inbox" type="email" maxlength="100" autocomplete="off" placeholder="invoices@company.example"><label class="card-opt unsure"><input type="checkbox" id="card-inbox-ns"><span>Not sure yet</span></label></div>
+</fieldset>
+<fieldset class="card-q">
+<legend>What day do you usually run payments?</legend>
+<div class="card-opts"><label class="card-opt"><input type="radio" name="card-d" value="mon"><span>Monday</span></label><label class="card-opt"><input type="radio" name="card-d" value="tue"><span>Tuesday</span></label><label class="card-opt"><input type="radio" name="card-d" value="wed"><span>Wednesday</span></label><label class="card-opt"><input type="radio" name="card-d" value="thu"><span>Thursday</span></label><label class="card-opt"><input type="radio" name="card-d" value="fri"><span>Friday</span></label><label class="card-opt"><input type="radio" name="card-d" value="d1"><span>1st of the month</span></label><label class="card-opt"><input type="radio" name="card-d" value="d15"><span>15th of the month</span></label><label class="card-opt"><input type="radio" name="card-d" value="mid-end"><span>15th and last day</span></label><label class="card-opt"><input type="radio" name="card-d" value="eom"><span>Last day of the month</span></label><label class="card-opt"><input type="radio" name="card-d" value="var"><span>No fixed day</span></label><label class="card-opt unsure"><input type="radio" name="card-d" value="ns"><span>Not sure yet</span></label></div>
+</fieldset>
+<fieldset class="card-q">
+<legend>When does the payment clock start?</legend>
+<div class="card-opts"><label class="card-opt"><input type="radio" name="card-s" value="inv"><span>Invoice date</span></label><label class="card-opt"><input type="radio" name="card-s" value="rec"><span>Day the invoice is received</span></label><label class="card-opt"><input type="radio" name="card-s" value="app"><span>Day the invoice is approved</span></label><label class="card-opt unsure"><input type="radio" name="card-s" value="ns"><span>Not sure yet</span></label></div>
+</fieldset>
+<fieldset class="card-q">
+<legend>Who approves invoices?</legend>
+<p class="card-hint">A role, not a person&#x27;s name.</p><div class="card-opts"><label class="card-opt"><input type="radio" name="card-w" value="lead"><span>Project lead</span></label><label class="card-opt"><input type="radio" name="card-w" value="head"><span>Department head</span></label><label class="card-opt"><input type="radio" name="card-w" value="fin"><span>Finance or accounts</span></label><label class="card-opt"><input type="radio" name="card-w" value="own"><span>Owner or founder</span></label><label class="card-opt"><input type="radio" name="card-w" value="proc"><span>Procurement</span></label><label class="card-opt unsure"><input type="radio" name="card-w" value="ns"><span>Not sure yet</span></label></div>
+</fieldset>
+<button type="button" class="btn-tool" id="card-send-text">Send these back: copy as text</button>
+<button type="button" class="copy" id="card-send-link">Copy a reply link</button>
+<p class="card-status" id="card-answer-status" role="status"></p>
+<div id="card-sent" hidden>
+<label for="card-out" class="label-strong">What you are sending back</label>
+<textarea id="card-out" class="card-field" rows="8" readonly></textarea>
+</div>
+<p class="card-note">Copy one, then paste it into your reply. Your answers do not reach this website: they stay in what you copy, and anyone who has it can read them. <a href="/privacy/">Privacy</a></p>
+</form>
+<p class="card-note">Do you hire other freelancers? <a href="/tools/before-i-start/">Send them this free card.</a></p>
+</div>
+
+<div class="on-answers">
+<h1>Invoice checklist for this client</h1>
+<p class="card-for" id="card-list-for" hidden></p>
+<form class="tool-form no-print" onsubmit="return false" novalidate>
+<div class="grid">
+<div class="field"><label for="card-date">Invoice date</label><input id="card-date" type="date"></div>
+<div class="field"><label for="card-terms">Your payment terms</label><select id="card-terms"><option value="0">Due on receipt</option><option value="7">Net 7</option><option value="14">Net 14</option><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option><option value="custom">Custom number of days</option></select></div>
+<div class="field" id="card-custom-wrap" hidden><label for="card-custom">Days until due</label><input id="card-custom" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="21"></div>
+<div class="field" id="card-clock-wrap" hidden><label for="card-clock" id="card-clock-label">Date the client receives it</label><input id="card-clock" type="date"></div>
+</div>
+<p class="card-status bad" id="card-list-error" role="alert"></p>
+</form>
+<section class="tool-result" id="card-list-body" aria-labelledby="card-list-h">
+<h2 id="card-list-h" tabindex="-1">Before you send the invoice</h2>
+<ol class="card-items" id="card-items"></ol>
+<h3 class="card-asks-h">Still worth asking</h3>
+<ul id="card-asks"></ul>
+<p class="btn-row no-print"><button type="button" class="copy" id="card-list-copy">Copy checklist</button> <button type="button" class="copy" id="card-print">Print</button></p>
+<p class="card-status no-print" id="card-list-status" role="status"></p>
+<textarea id="card-list-out" class="card-field no-print" rows="10" readonly hidden aria-label="Checklist text"></textarea>
+<p class="card-note">Check that the inbox really belongs to your client before you send anything to it. These are common accounts payable practices and vary by company. Your contract comes first. Not legal advice.</p>
+</section>
+<div class="card-box no-print">
+<h2>Next steps</h2>
+<ul>
+<li><a href="/tools/payment-terms-generator/">Write payment terms that match these answers</a></li>
+<li><a href="/tools/invoice-follow-up-schedule/">Plan the follow-up dates for this invoice</a></li>
+<li><a href="/tools/payment-reminder-generator/">Write a reminder if it goes quiet</a></li>
+<li><a href="/tools/before-i-start/">Make a card for another client</a></li>
+</ul>
+<p class="card-note">This page keeps nothing. Save the reply link or copy the checklist if you want it later.</p>
+</div>
+</div>
+</div>
+
+
+<div class="on-create"><section aria-labelledby="explain-h">
+<h2 id="explain-h">Why ask these five questions first</h2>
+<p><strong>PO number.</strong> Some companies issue a purchase order (PO) for each job and match invoices to it. An invoice without the number may be sent back or sit in a queue.</p>
+<p><strong>The right inbox.</strong> The person who hired you is often not the person who pays you. Many companies use one address for all invoices.</p>
+<p><strong>The payment day.</strong> Many accounts teams pay in batches on a set day, called a payment run. An invoice that arrives after the cutoff usually waits for the next one.</p>
+<p><strong>When the clock starts.</strong> 30 days from the invoice date and 30 days from approval are different dates. Agree on it in writing with your <a href="/tools/payment-terms-generator/">payment terms</a>.</p>
+<p><strong>Who approves.</strong> If an invoice goes quiet, it may simply be waiting for someone's yes. The card asks for a role, not a person's name.</p>
+<p>These are common accounts payable practices, and they vary by company. Your contract comes first. This is not legal advice.</p>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>What should I ask a new client about invoicing?</summary><p>Ask whether invoices need a PO number, which inbox takes them, what day payments usually run, when the payment clock starts and who approves invoices. Asking before the work starts is easier than asking after an invoice is late.</p></details>
+<details><summary>How does the card work?</summary><p>You make a link and send it to your client yourself. They tap their answers and send them back to you as text or as a reply link. Open the link, or paste the text on this page, and you get the checklist. We never email your client.</p></details>
+<details><summary>Where are the questions and answers stored?</summary><p>Only in the links. The details sit after the # sign in the web address, and browsers do not send that part to a website. Nothing entered on the card reaches our server. Anyone who has a link can read what is in it, so send it only to the people who need it.</p></details>
+<details><summary>Do you count how the card is used?</summary><p>Yes, anonymously. We count how many cards are created, opened, answered and turned into a checklist, as daily totals. The counts hold no names, answers, emails or visitor ids.</p></details>
+<details><summary>What if the client does not know an answer?</summary><p>Every question has Not sure yet. The checklist lists what is still unknown and worded questions you can ask.</p></details>
+<details><summary>How is the due date worked out?</summary><p>It adds your payment terms to the day the client says the clock starts: the invoice date, the day the invoice is received or the day it is approved. If your contract says something else, use your contract.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">More free tools and templates</h2>
+<ul>
+<li><a href="/tools/late-fee-calculator/">Late fee calculator</a></li>
+<li><a href="/tools/payment-reminder-generator/">Payment reminder email generator</a></li>
+<li><a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a></li>
+<li><a href="/tools/final-notice-letter/">Final payment notice letter</a></li>
+<li><a href="/tools/demand-letter-generator/">Demand letter for unpaid invoices</a></li>
+<li><a href="/tools/payment-terms-generator/">Invoice payment terms generator</a></li>
+<li><a href="/templates/how-to-ask-client-for-payment">How to ask a client for payment politely</a></li>
+<li><a href="/templates/payment-reminder-email-templates">Payment reminder email templates</a></li>
+<li><a href="/templates/">All payment reminder templates</a></li>
+</ul>
+</nav>
+</div></main>
+<footer>
+<p class="legal">These tools are general help with arithmetic and wording, not legal or tax advice. Rules on late fees, interest and debt collection differ by country and state. Charge only what your contract or invoice terms allow.</p>
+<p><a href="/tools/before-i-start/">Before I start client card</a> · <a href="/tools/late-fee-calculator/">Late fee calculator</a> · <a href="/tools/payment-reminder-generator/">Payment reminder email generator</a> · <a href="/tools/invoice-follow-up-schedule/">Invoice follow-up schedule</a> · <a href="/tools/final-notice-letter/">Final payment notice letter</a> · <a href="/tools/demand-letter-generator/">Demand letter for unpaid invoices</a> · <a href="/tools/payment-terms-generator/">Invoice payment terms generator</a></p>
+<p>Late Pay Desk. A small independent tool, not affiliated with Anthropic or any accounting or payments company. <a href="/">Home</a> · <a href="/tools/">Free tools</a> · <a href="/templates/">Templates</a> · <a href="/privacy/">Privacy</a></p>
+<!-- Generated by landing/build.py from landing/tools_content.py. Edit that, not this file. -->
+</footer>
+</div>
+<script src="/tools/tools.js"></script>
+<script src="/tools/tools-ui.js"></script>
+<script src="/tools/card.js"></script>
+<script src="/tools/card-ui.js"></script>
+<script src="/visit.js" defer></script>
+</body>
+</html>

@@ -543,7 +543,7 @@ test("the demand letter page is built, linked, shareable and in the sitemap", ()
   const home = readFileSync(join(SITE, "index.html"), "utf8");
   const tplIndex = readFileSync(join(SITE, "templates", "index.html"), "utf8");
   const finPage = readFileSync(join(SITE, "tools", "final-notice-letter", "index.html"), "utf8");
-  assert.match(sitemap, /<loc>https:\/\/latepaydesk\.vibe-research\.net\/tools\/demand-letter-generator\/<\/loc>\s*<lastmod>2026-12-21<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/latepaydesk\.vibe-research\.net\/tools\/demand-letter-generator\/<\/loc>\s*<lastmod>2026-12-22<\/lastmod>/);
   assert.ok(hub.includes(`href="/tools/${slug}/"`));
   assert.ok(home.includes(`href="tools/${slug}/"`));
   assert.ok(tplIndex.includes(`href="../tools/${slug}/"`));
@@ -573,7 +573,7 @@ test("the demand letter page is built, linked, shareable and in the sitemap", ()
 });
 
 test("no page on the site has an em dash or a third-party script", () => {
-  const pages = ["index.html", "tools/index.html", ...["late-fee-calculator", "payment-reminder-generator",
+  const pages = ["index.html", "tools/index.html", ...["before-i-start", "late-fee-calculator", "payment-reminder-generator",
     "invoice-follow-up-schedule", "final-notice-letter", "payment-terms-generator", "demand-letter-generator"]
     .map((s) => `tools/${s}/index.html`)];
   for (const p of pages) {

@@ -59,6 +59,9 @@ for _p in ["", "templates/", "tools/", "tools/late-fee-calculator/", "tools/paym
            "tools/invoice-follow-up-schedule/", "tools/final-notice-letter/",
            "tools/payment-terms-generator/", "tools/demand-letter-generator/"]:
     LASTMOD_BY_PATH[_p] = "2026-12-21"
+# The Before I start card went live on this date. It is linked from every tool page.
+for _p in ["", "tools/", "privacy/"] + [f"tools/{t['slug']}/" for t in tc.TOOLS]:
+    LASTMOD_BY_PATH[_p] = "2026-12-22"
 
 esc = html.escape
 
@@ -592,6 +595,13 @@ def currency_options(selected: str = "USD", other: bool = False) -> str:
     return opts + ('<option value="other">Other</option>' if other else "")
 
 
+# The state is set before the first paint, so a client never sees the freelancer's half of the page.
+CARD_HEAD = """<link rel="stylesheet" href="/tools/card.css">
+<script>document.documentElement.className += /^#q=/.test(location.hash) ? ' card-ask' : /^#a=/.test(location.hash) ? ' card-answers' : ' card-create';</script>
+"""
+CARD_SCRIPTS = '<script src="/tools/card.js"></script>\n<script src="/tools/card-ui.js"></script>\n'
+
+
 def form_late_fee() -> str:
     return f"""<form class="tool-form" id="fee-form" novalidate>
 <fieldset>
@@ -878,7 +888,122 @@ def form_demand_letter() -> str:
 </section>"""
 
 
+def card_question(q: dict) -> str:
+    """One question of the client card. Codes and wording come from _src/card.js (a test checks)."""
+    key = q["key"]
+    hint = f'<p class="card-hint">{esc(q["hint"])}</p>' if q.get("hint") else ""
+    if q.get("options"):
+        opts = "".join(
+            f'<label class="card-opt{" unsure" if code == "ns" else ""}"><input type="radio" name="card-{key}" value="{code}"><span>{esc(label)}</span></label>'
+            for code, label in q["options"])
+    else:
+        opts = ('<label class="visually-hidden" for="card-inbox">Invoice email address</label>'
+                '<input id="card-inbox" type="email" maxlength="100" autocomplete="off" placeholder="invoices@company.example">'
+                '<label class="card-opt unsure"><input type="checkbox" id="card-inbox-ns"><span>Not sure yet</span></label>')
+    return f"""<fieldset class="card-q">
+<legend>{esc(q['ask'])}</legend>
+{hint}<div class="card-opts">{opts}</div>
+</fieldset>"""
+
+
+def form_before_i_start() -> str:
+    questions = "\n".join(card_question(q) for q in tc.CARD_QUESTIONS)
+    return f"""<div id="card" class="js-only">
+<div class="card-bad" id="card-bad" role="alert" hidden><p><strong>This card link is damaged or incomplete, so it was not opened.</strong> Ask the person who sent it for a new copy.</p></div>
+
+<div class="on-create">
+<form class="tool-form" id="card-form" novalidate>
+<fieldset>
+<legend>Make a card for your client</legend>
+<div class="grid">
+<div class="field"><label for="card-name">Your first name or business name <span class="opt">(optional)</span></label><input id="card-name" maxlength="40" autocomplete="off" placeholder="Rivera Design"></div>
+<div class="field"><label for="card-project">Project name <span class="opt">(optional)</span></label><input id="card-project" maxlength="60" autocomplete="off" placeholder="Website refresh"></div>
+</div>
+</fieldset>
+<div class="card-preview" aria-label="Preview of the card">
+<p class="card-kicker">What your client will see</p>
+<p class="card-title">A quick invoice check before the work starts.</p>
+<p id="card-preview-for" hidden></p>
+<ol id="card-preview-list"></ol>
+</div>
+<button class="btn-tool" type="submit">Get the link</button>
+</form>
+<section class="tool-result" id="card-share" hidden aria-labelledby="card-share-h">
+<h2 id="card-share-h" tabindex="-1">Send this link to your client</h2>
+<label for="card-link" class="label-strong">Card link</label>
+<input class="card-field" id="card-link" readonly>
+<p class="btn-row"><button type="button" class="copy" id="card-copy">Copy link</button> <a class="copy" id="card-mail" href="mailto:">Open in my email app</a> <button type="button" class="copy" id="card-native" hidden>Share</button></p>
+<p class="card-status" id="card-share-status" role="status"></p>
+<p class="card-note">The link holds only the names you typed above. Anyone with the link can read them. The email button opens a draft with no recipient. We never send email.</p>
+</section>
+<section class="card-box" aria-labelledby="card-paste-h">
+<h2 id="card-paste-h">Got their answers back?</h2>
+<form id="card-paste-form" novalidate>
+<label for="card-paste" class="label-strong">Paste the text or the reply link</label>
+<textarea id="card-paste" rows="4" maxlength="6000" autocomplete="off"></textarea>
+<button type="submit" class="copy">Make the checklist</button>
+<p class="card-status" id="card-paste-status" role="status"></p>
+</form>
+</section>
+{tool_cta("before-i-start")}
+</div>
+
+<div class="on-ask">
+<h1>A quick invoice check before the work starts.</h1>
+<p class="card-for" id="card-ask-for" hidden></p>
+<p>Five taps for whoever handles invoices. Skip anything you do not know; it goes back as Not sure yet.</p>
+<form class="tool-form" id="card-answer-form" novalidate>
+{questions}
+<button type="button" class="btn-tool" id="card-send-text">Send these back: copy as text</button>
+<button type="button" class="copy" id="card-send-link">Copy a reply link</button>
+<p class="card-status" id="card-answer-status" role="status"></p>
+<div id="card-sent" hidden>
+<label for="card-out" class="label-strong">What you are sending back</label>
+<textarea id="card-out" class="card-field" rows="8" readonly></textarea>
+</div>
+<p class="card-note">Copy one, then paste it into your reply. Your answers do not reach this website: they stay in what you copy, and anyone who has it can read them. <a href="/privacy/">Privacy</a></p>
+</form>
+<p class="card-note">Do you hire other freelancers? <a href="/tools/before-i-start/">Send them this free card.</a></p>
+</div>
+
+<div class="on-answers">
+<h1>Invoice checklist for this client</h1>
+<p class="card-for" id="card-list-for" hidden></p>
+<form class="tool-form no-print" onsubmit="return false" novalidate>
+<div class="grid">
+<div class="field"><label for="card-date">Invoice date</label><input id="card-date" type="date"></div>
+<div class="field"><label for="card-terms">Your payment terms</label><select id="card-terms"><option value="0">Due on receipt</option><option value="7">Net 7</option><option value="14">Net 14</option><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option><option value="custom">Custom number of days</option></select></div>
+<div class="field" id="card-custom-wrap" hidden><label for="card-custom">Days until due</label><input id="card-custom" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="21"></div>
+<div class="field" id="card-clock-wrap" hidden><label for="card-clock" id="card-clock-label">Date the client receives it</label><input id="card-clock" type="date"></div>
+</div>
+<p class="card-status bad" id="card-list-error" role="alert"></p>
+</form>
+<section class="tool-result" id="card-list-body" aria-labelledby="card-list-h">
+<h2 id="card-list-h" tabindex="-1">Before you send the invoice</h2>
+<ol class="card-items" id="card-items"></ol>
+<h3 class="card-asks-h">Still worth asking</h3>
+<ul id="card-asks"></ul>
+<p class="btn-row no-print"><button type="button" class="copy" id="card-list-copy">Copy checklist</button> <button type="button" class="copy" id="card-print">Print</button></p>
+<p class="card-status no-print" id="card-list-status" role="status"></p>
+<textarea id="card-list-out" class="card-field no-print" rows="10" readonly hidden aria-label="Checklist text"></textarea>
+<p class="card-note">Check that the inbox really belongs to your client before you send anything to it. These are common accounts payable practices and vary by company. Your contract comes first. Not legal advice.</p>
+</section>
+<div class="card-box no-print">
+<h2>Next steps</h2>
+<ul>
+<li><a href="/tools/payment-terms-generator/">Write payment terms that match these answers</a></li>
+<li><a href="/tools/invoice-follow-up-schedule/">Plan the follow-up dates for this invoice</a></li>
+<li><a href="/tools/payment-reminder-generator/">Write a reminder if it goes quiet</a></li>
+<li><a href="/tools/before-i-start/">Make a card for another client</a></li>
+</ul>
+<p class="card-note">This page keeps nothing. Save the reply link or copy the checklist if you want it later.</p>
+</div>
+</div>
+</div>"""
+
+
 TOOL_FORMS = {
+    "before-i-start": form_before_i_start,
     "late-fee-calculator": form_late_fee,
     "payment-reminder-generator": form_reminder,
     "invoice-follow-up-schedule": form_schedule,
@@ -910,21 +1035,29 @@ def render_tool(t: dict) -> str:
     by_slug = {p["slug"]: p for p in content.PAGES}
     tpls = "\n".join(f'<li><a href="/templates/{s}">{esc(by_slug[s]["short"])}</a></li>'
                      for s in t["related_templates"])
-    return f"""{tools_head(t['title'], t['description'], f"tools/{t['slug']}/", ld)}
+    is_card = t["slug"] == "before-i-start"
+    # The card page shows its introduction and explanation only to the person making a card.
+    create, end = ('<div class="on-create">', "</div>") if is_card else ("", "")
+    privacy = (f'<p class="small privacy-line">{esc(t["privacy_line"])} <a href="/privacy/">Privacy</a></p>'
+               if t.get("privacy_line") else PRIVACY_LINE)
+    after_form = f'<p class="toollink">{t["after_form"]}</p>' if t.get("after_form") else ""
+    scripts = CARD_SCRIPTS if is_card else ""
+    return f"""{tools_head(t['title'], t['description'], f"tools/{t['slug']}/", (CARD_HEAD if is_card else "") + ld)}
 <body>
 <div class="wrap">
 {tools_header()}
 <main class="tool">
 <p class="crumbs"><a href="/">Home</a> / <a href="/tools/">Free tools</a></p>
-<h1>{esc(t['h1'])}</h1>
+{create}<h1>{esc(t['h1'])}</h1>
 <div class="intro">
 {intro}
 </div>
-{PRIVACY_LINE}
-{NOSCRIPT}
+{privacy}
+{end}{NOSCRIPT}
 {TOOL_FORMS[t['slug']]()}
+{after_form}
 {share_block(t)}
-<section aria-labelledby="explain-h">
+{create}<section aria-labelledby="explain-h">
 <h2 id="explain-h">{esc(t['explainer_title'])}</h2>
 {explainer}
 </section>
@@ -937,12 +1070,12 @@ def render_tool(t: dict) -> str:
 <li><a href="/templates/">All payment reminder templates</a></li>
 </ul>
 </nav>
-</main>
+{end}</main>
 {tools_footer()}
 </div>
 <script src="/tools/tools.js"></script>
 <script src="/tools/tools-ui.js"></script>
-</body>
+{scripts}</body>
 </html>
 """
 
@@ -996,7 +1129,7 @@ def tool_links_block() -> str:
 def write_tools() -> list[Path]:
     TOOLS_DIR.mkdir(parents=True, exist_ok=True)
     written = []
-    for name in ("tools.js", "tools-ui.js"):
+    for name in ("tools.js", "tools-ui.js", "card.js", "card-ui.js", "card.css"):
         shutil.copyfile(HERE / "_src" / name, TOOLS_DIR / name)
         written.append(TOOLS_DIR / name)
     for t in tc.TOOLS:

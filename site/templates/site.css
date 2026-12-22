@@ -83,6 +83,7 @@ a.copy:hover { background: var(--ink); color: var(--white); }
 .faq summary { cursor: pointer; font: 700 17.5px/1.35 var(--slab); }
 .faq details p { margin: 8px 0 0; color: var(--ink-soft); }
 
+.tablewrap { overflow-x: auto; }
 .more ul { padding-left: 20px; }
 .more li { margin-bottom: 6px; }
 

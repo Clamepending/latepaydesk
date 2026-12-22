@@ -14,23 +14,26 @@ TOOLS_LEGAL_NOTE = (
 HUB = {
     "title": "Free Invoice Tools for Freelancers: Late Fee, Reminders, Final Notice, Demand Letter",
     "description": (
-        "Free, no-signup tools for getting paid: a late fee calculator, a payment reminder email "
+        "Free, no-signup tools for getting paid: a client invoice card, a late fee calculator, a payment reminder email "
         "generator, an invoice follow-up schedule, a final payment notice letter, a demand letter "
         "for unpaid invoices and invoice payment terms wording. Runs in your browser."
     ),
     "h1": "Free tools for chasing unpaid invoices",
     "intro": [
-        "Six small tools for getting paid: set clear payment terms before the work starts, then "
+        "Seven small tools for getting paid: ask the client how they handle invoices and set clear "
+        "payment terms before the work starts, then "
         "chase politely when an invoice goes quiet, up to a formal demand letter if it comes to "
         "that. No sign-up, nothing to install, and nothing "
-        "you type leaves your browser.",
+        "you type is sent to us.",
     ],
     "faq": [
         ("Are these tools free?",
          "Yes. There is no account, no trial and no email gate. Use them as often as you like."),
         ("Is my invoice data sent anywhere?",
          "No. The maths and the wording are worked out by JavaScript in your browser tab. The pages "
-         "never send what you type anywhere, set no cookies and run no third-party analytics. The site only counts arrivals, anonymously, by the kind of link they came from."),
+         "never send what you type to us, set no cookies and run no third-party analytics. The Before I start card "
+         "puts its details in a link that you send yourself. The site only counts arrivals, by the kind of link they "
+         "came from, and how often cards are created, opened, answered and turned into a checklist, all anonymously."),
         ("How do the tools pick friendly, firm or final?",
          "They use the same tone ladder as the free Late Pay Desk CLI: how late the invoice is, how many "
          "reminders you have already sent, and whether the client missed a date they promised."),
@@ -38,6 +41,70 @@ HUB = {
 }
 
 TOOLS = [
+    {
+        "slug": "before-i-start",
+        "short": "Before I start client card",
+        "card": "Send a new client one friendly link with five invoice questions. They tap the answers, "
+                "and you get a checklist for their invoice: PO number, inbox, due date and who approves.",
+        "title": "Before I Start: Free Invoice Questions to Ask a New Client",
+        "description": (
+            "Free client card for freelancers. Send one link that asks about the PO number, invoice "
+            "inbox, payment day, payment clock and approver, and get an invoice checklist back. No sign-up."
+        ),
+        "h1": "Before I start: five invoice questions for a new client",
+        "intro": [
+            "Send your client one friendly link at the start of a job. Whoever handles invoices taps five "
+            "answers and sends them back, and you get a checklist for that client's invoice.",
+        ],
+        "privacy_line": (
+            "The card and the answers live inside the links, not on our server, so nothing entered here "
+            "reaches us. Anyone who has a link can read what is in it."
+        ),
+        "app_name": "Late Pay Desk Before I start client card",
+        "app_desc": "Makes a link with five invoice questions for a new client and turns the client's "
+                    "answers into an invoice checklist, in the browser.",
+        "explainer_title": "Why ask these five questions first",
+        "explainer": [
+            "<strong>PO number.</strong> Some companies issue a purchase order (PO) for each job and match "
+            "invoices to it. An invoice without the number may be sent back or sit in a queue.",
+            "<strong>The right inbox.</strong> The person who hired you is often not the person who pays you. "
+            "Many companies use one address for all invoices.",
+            "<strong>The payment day.</strong> Many accounts teams pay in batches on a set day, called a payment "
+            "run. An invoice that arrives after the cutoff usually waits for the next one.",
+            "<strong>When the clock starts.</strong> 30 days from the invoice date and 30 days from approval are "
+            "different dates. Agree on it in writing with your "
+            "<a href=\"/tools/payment-terms-generator/\">payment terms</a>.",
+            "<strong>Who approves.</strong> If an invoice goes quiet, it may simply be waiting for someone's yes. "
+            "The card asks for a role, not a person's name.",
+            "These are common accounts payable practices, and they vary by company. Your contract comes first. "
+            "This is not legal advice.",
+        ],
+        "faq": [
+            ("What should I ask a new client about invoicing?",
+             "Ask whether invoices need a PO number, which inbox takes them, what day payments usually run, "
+             "when the payment clock starts and who approves invoices. Asking before the work starts is "
+             "easier than asking after an invoice is late."),
+            ("How does the card work?",
+             "You make a link and send it to your client yourself. They tap their answers and send them back "
+             "to you as text or as a reply link. Open the link, or paste the text on this page, and you get "
+             "the checklist. We never email your client."),
+            ("Where are the questions and answers stored?",
+             "Only in the links. The details sit after the # sign in the web address, and browsers do not send "
+             "that part to a website. Nothing entered on the card reaches our server. Anyone who has a link can "
+             "read what is in it, so send it only to the people who need it."),
+            ("Do you count how the card is used?",
+             "Yes, anonymously. We count how many cards are created, opened, answered and turned into a "
+             "checklist, as daily totals. The counts hold no names, answers, emails or visitor ids."),
+            ("What if the client does not know an answer?",
+             "Every question has Not sure yet. The checklist lists what is still unknown and worded questions "
+             "you can ask."),
+            ("How is the due date worked out?",
+             "It adds your payment terms to the day the client says the clock starts: the invoice date, the day "
+             "the invoice is received or the day it is approved. If your contract says something else, use "
+             "your contract."),
+        ],
+        "related_templates": ["how-to-ask-client-for-payment", "payment-reminder-email-templates"],
+    },
     {
         "slug": "late-fee-calculator",
         "short": "Late fee calculator",
@@ -202,6 +269,7 @@ TOOLS = [
             ("Is anything uploaded when I make the calendar file?",
              "No. The file is generated in your browser and saved straight to your device."),
         ],
+        "after_form": "New client? <a href=\"/tools/before-i-start/\">Ask how they handle invoices before you start</a>, so the first date is right.",
         "related_templates": ["payment-reminder-email-templates", "partial-payment-follow-up-email"],
     },
     {
@@ -417,8 +485,28 @@ TOOLS = [
              "No. The wording is put together in your browser. Nothing you type is sent to us or "
              "stored."),
         ],
+        "after_form": "Before you settle the terms, <a href=\"/tools/before-i-start/\">ask the client when their payment clock starts</a> with a free five-question card.",
         "related_templates": ["how-to-ask-client-for-payment", "overdue-invoice-email-template"],
     },
+]
+
+# The five questions on the client card. Same codes and wording as QUESTIONS in _src/card.js
+# (landing/test/card.test.mjs checks that the built page matches).
+CARD_QUESTIONS = [
+    {"key": "po", "ask": "Do you need a PO number on invoices?",
+     "options": [("y", "Yes"), ("n", "No"), ("dep", "It depends on the job"), ("ns", "Not sure yet")]},
+    {"key": "in", "ask": "Which inbox takes invoices?"},
+    {"key": "d", "ask": "What day do you usually run payments?",
+     "options": [("mon", "Monday"), ("tue", "Tuesday"), ("wed", "Wednesday"), ("thu", "Thursday"),
+                 ("fri", "Friday"), ("d1", "1st of the month"), ("d15", "15th of the month"),
+                 ("mid-end", "15th and last day"), ("eom", "Last day of the month"),
+                 ("var", "No fixed day"), ("ns", "Not sure yet")]},
+    {"key": "s", "ask": "When does the payment clock start?",
+     "options": [("inv", "Invoice date"), ("rec", "Day the invoice is received"),
+                 ("app", "Day the invoice is approved"), ("ns", "Not sure yet")]},
+    {"key": "w", "ask": "Who approves invoices?", "hint": "A role, not a person's name.",
+     "options": [("lead", "Project lead"), ("head", "Department head"), ("fin", "Finance or accounts"),
+                 ("own", "Owner or founder"), ("proc", "Procurement"), ("ns", "Not sure yet")]},
 ]
 
 # Options for the final notice generator: (key in tools.js NEXT_STEPS, checkbox label).

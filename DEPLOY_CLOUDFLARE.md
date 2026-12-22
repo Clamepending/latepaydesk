@@ -47,6 +47,8 @@ You should see `signups`, `rate_limits`, `pings`, `answers` and `events`. The sc
 npx wrangler d1 execute latepaydesk-waitlist --remote --file=migrations/0002_answers_and_events.sql
 ```
 
+`0005` adds `card_events` (anonymous daily totals for the Before I start card).
+
 `0002` (applied Dec 21, 2026) adds `answers` (the five waitlist questions, the angel investor checkbox, and the Pro tier and price arm, one row per signup) and `events` (anonymous `offer_view`, `tier_click` and `waitlist_submit` counts with arm, tier and day). Older signups keep working and simply have no `answers` row.
 
 ## 3. Set the secrets

@@ -8,6 +8,7 @@
 //   ref tag, validated) and time, plus the five waitlist answers (multiple choice codes,
 //   one optional note), the investor checkbox, and the Pro tier and price arm they saw.
 // - Events store a name, a price arm, a tier and the day. No email, IP or visitor id.
+// - Arrivals and "Before I start" card events are daily totals. Nothing from a card is accepted.
 // - Pings accept exactly four anonymous fields and reject anything else.
 
 const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[A-Za-z]{2,}$/;
@@ -17,6 +18,7 @@ const HEX32_RE = /^[a-f0-9]{32}$/;
 // or a same-site path (/templates/). Anything else is dropped, not stored.
 const REF_RE = /^[A-Za-z0-9-]{1,40}$/;
 const PATH_RE = /^\/[A-Za-z0-9\/_.-]{0,99}$/;
+import { validCard, logCard, cardReport } from "./card.js";
 import { validateAnswers, validateEvent, cleanArm, cleanTier, QUESTIONS, ANSWER_FIELDS, ARM_NAMES, TIERS } from "./survey.js";
 
 const PING_FIELDS = ["install_id", "days_since_first_import", "promise_updates", "last_promise_dates"];
@@ -206,20 +208,25 @@ export async function visitReport(DB, table = "visits") {
   return { total: rows.reduce((n, r) => n + Number(r.n), 0), by_source: sum("source"), by_page: sum("page"), by_day: sum("day") };
 }
 
-// Anonymous events from the page: visit, offer_view and tier_click only.
+// Anonymous events from the page: visit, engaged, the card_* counts, offer_view and tier_click only.
 async function event(req, env, now) {
   if (originRejected(req, env)) return json(req, env, 403, { ok: false, error: "Origin not allowed." });
   const body = await readBody(req);
   if (body.tooLarge) return json(req, env, 413, { ok: false, error: "Request too large." });
   if (body.bad || body.form) return json(req, env, 400, { ok: false, error: "Send JSON." });
   const visit = validVisit(body.data);
-  const checked = visit ? {} : validateEvent(body.data);
+  const card = visit ? null : validCard(body.data);
+  const checked = visit || card ? {} : validateEvent(body.data);
   if (checked.error) return json(req, env, 400, { ok: false, error: checked.error });
   if (await rateLimited(req, env, "event", now)) {
     return json(req, env, 429, { ok: false, error: "Too many requests." }, { "Retry-After": "600" });
   }
   if (visit) {
     await logVisit(env, visit, now);
+    return json(req, env, 200, { ok: true });
+  }
+  if (card) {
+    await logCard(env, card, now);
     return json(req, env, 200, { ok: true });
   }
   const e = checked.event;
@@ -356,6 +363,7 @@ async function count(req, env, now) {
     offer: await offerReport(env.DB),
     visits: await visitReport(env.DB),
     engaged: await visitReport(env.DB, "engaged"),
+    card: await cardReport(env.DB),
   });
 }
 
