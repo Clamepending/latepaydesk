@@ -1,7 +1,7 @@
 /* Late Pay Desk free tools: page wiring. Uses LPDTools from tools.js.
- * Everything runs in this browser tab. No network requests, no cookies,
+ * Everything runs in this browser tab. No network requests from here, no cookies,
  * no storage. The only thing read from the URL is an optional ?ref= tag,
- * which is passed on to the waitlist link and nowhere else. */
+ * which is passed on to the waitlist link. (visit.js separately counts arrivals.) */
 (function () {
   "use strict";
   var T = window.LPDTools;

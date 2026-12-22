@@ -181,16 +181,45 @@ async function logEvent(env, name, arm, tier, now) {
     .bind(name, arm, tier, new Date(now).toISOString().slice(0, 10)).run();
 }
 
-// Anonymous price-test events from the page: offer_view and tier_click only.
+// Anonymous arrival: {"name":"visit","source":"yt-gary-apc1","page":"/tools/"}. Returns null if malformed.
+const VISIT_SOURCE_RE = /^[a-z0-9-]{1,40}$/;
+const VISIT_PAGE_RE = /^\/(?!\/)[A-Za-z0-9\/_.-]{0,99}$/;
+export function validVisit(d) {
+  if (!d || Object.keys(d).sort().join(",") !== "name,page,source" || d.name !== "visit") return null;
+  if (typeof d.source !== "string" || !VISIT_SOURCE_RE.test(d.source)) return null;
+  if (typeof d.page !== "string" || !VISIT_PAGE_RE.test(d.page)) return null;
+  return { source: d.source, page: d.page };
+}
+
+async function logVisit(env, v, now) {
+  await env.DB.prepare(
+    `INSERT INTO visits (day, source, page, n) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT (day, source, page) DO UPDATE SET n = n + 1`
+  ).bind(new Date(now).toISOString().slice(0, 10), v.source, v.page).run();
+}
+
+// Arrivals for /api/count.
+export async function visitReport(DB) {
+  const rows = (await DB.prepare("SELECT day, source, page, n FROM visits ORDER BY day, source, page").all()).results || [];
+  const sum = (k) => rows.reduce((o, r) => { o[r[k]] = (o[r[k]] || 0) + Number(r.n); return o; }, Object.create(null));
+  return { total: rows.reduce((n, r) => n + Number(r.n), 0), by_source: sum("source"), by_page: sum("page"), by_day: sum("day") };
+}
+
+// Anonymous events from the page: visit, offer_view and tier_click only.
 async function event(req, env, now) {
   if (originRejected(req, env)) return json(req, env, 403, { ok: false, error: "Origin not allowed." });
   const body = await readBody(req);
   if (body.tooLarge) return json(req, env, 413, { ok: false, error: "Request too large." });
   if (body.bad || body.form) return json(req, env, 400, { ok: false, error: "Send JSON." });
-  const checked = validateEvent(body.data);
+  const visit = validVisit(body.data);
+  const checked = visit ? {} : validateEvent(body.data);
   if (checked.error) return json(req, env, 400, { ok: false, error: checked.error });
   if (await rateLimited(req, env, "event", now)) {
     return json(req, env, 429, { ok: false, error: "Too many requests." }, { "Retry-After": "600" });
+  }
+  if (visit) {
+    await logVisit(env, visit, now);
+    return json(req, env, 200, { ok: true });
   }
   const e = checked.event;
   await logEvent(env, e.name, e.arm, e.tier, now);
@@ -324,6 +353,7 @@ async function count(req, env, now) {
       repeat_promise_after_7_days: installs.filter(repeatAfter7).length,
     },
     offer: await offerReport(env.DB),
+    visits: await visitReport(env.DB),
   });
 }
 

@@ -1009,6 +1009,16 @@ def write_tools() -> list[Path]:
     return written
 
 
+def add_visit_script() -> None:
+    """Put the anonymous arrival counter (_src/visit.js) on every built page except the 404."""
+    shutil.copyfile(HERE / "_src" / "visit.js", OUT / "visit.js")
+    tag = '<script src="/visit.js" defer></script>\n</body>'
+    for f in OUT.rglob("*.html"):
+        html = f.read_text()
+        if f.name != "404.html" and "/visit.js" not in html:
+            f.write_text(html.replace("</body>", tag, 1))
+
+
 def main() -> None:
     TPL_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / "_src" / "site.css", TPL_DIR / "site.css")
@@ -1028,6 +1038,7 @@ def main() -> None:
     (OUT / "privacy").mkdir(exist_ok=True)
     (OUT / "privacy" / "index.html").write_text(render_privacy())
     written += write_tools()
+    add_visit_script()
     written += [TPL_DIR / "index.html", OUT / "index.html", OUT / "sitemap.xml", OUT / "robots.txt", OUT / "404.html", OUT / "privacy" / "index.html"]
     for f in written:
         print(f.relative_to(ROOT))

@@ -418,7 +418,7 @@ test("the new tool pages are built, linked and in the sitemap", () => {
     assert.doesNotMatch(page, /\u2014/);
     // No third-party scripts: only our own two.
     const srcs = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(srcs, ["/tools/tools.js", "/tools/tools-ui.js"]);
+    assert.deepEqual(srcs, ["/tools/tools.js", "/tools/tools-ui.js", "/visit.js"]);
   }
   const fin = readFileSync(join(SITE, "tools", "final-notice-letter", "index.html"), "utf8");
   assert.ok(fin.includes("This is not legal advice. Only state consequences you are prepared and allowed to follow through on."));
@@ -562,7 +562,7 @@ test("the demand letter page is built, linked, shareable and in the sitemap", ()
   assert.doesNotMatch(page, /\u2014/);
   assert.doesNotMatch(page, /document\.cookie|localStorage/);
   const srcs = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(srcs, ["/tools/tools.js", "/tools/tools-ui.js"]);
+  assert.deepEqual(srcs, ["/tools/tools.js", "/tools/tools-ui.js", "/visit.js"]);
   // Every element id the page script looks up exists on the page.
   const ui = readFileSync(join(SITE, "tools", "tools-ui.js"), "utf8");
   const block = ui.slice(ui.indexOf('var dmdForm = $("dmd-form")'), ui.indexOf("share this tool"));

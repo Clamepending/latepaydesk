@@ -9,7 +9,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 
-import worker, { LIMITS } from "../src/index.js";
+import worker, { LIMITS, visitReport } from "../src/index.js";
 import { QUESTIONS, ARMS, TIERS, NOTES_MAX, validateAnswers, validateEvent } from "../src/survey.js";
 import { makeD1 } from "./d1shim.js";
 
@@ -278,4 +278,29 @@ test("the built home page offers exactly the server's options and the honest mes
     assert.ok(!page.includes("\u2014"), "no em-dashes");
   }
   assert.ok(existsSync(join(ROOT, "site", "offer.js")));
+});
+
+test("visits: counted by source and landing page, malformed ones refused", async () => {
+  const post = (body) => call(req("/api/event", { method: "POST", body }));
+  for (const page of ["/tools/", "/tools/", "/"]) assert.equal((await post({ name: "visit", source: "yt-gary-apc1", page })).res.status, 200);
+  assert.equal((await post({ name: "visit", source: "direct", page: "/" })).res.status, 200);
+  for (const bad of [{ name: "visit", source: "a b", page: "/" }, { name: "visit", source: "x", page: "https://e.example/" },
+    { name: "visit", source: "x", page: "/?q=1" }, { name: "visit", source: "x" }, { name: "visit", source: "x", page: "/", email: "a@b.co" }]) {
+    assert.equal((await post(bad)).res.status, 400, JSON.stringify(bad));
+  }
+  const v = await visitReport(env.DB);
+  assert.equal(v.total, 4);
+  assert.equal(v.by_source["yt-gary-apc1"], 3);
+  assert.equal(v.by_page["/tools/"], 2);
+});
+
+test("visitSource: tag first, then a coarse referrer kind, and nothing for moves inside the site", async () => {
+  await import("../../landing/_src/visit.js");
+  const f = globalThis.visitSource, o = "https://site.example";
+  assert.equal(f("?ref=yt-gary-apc1", "https://www.youtube.com/", o), "yt-gary-apc1");
+  assert.equal(f("?ref=tools-hub", o + "/tools/", o), null);
+  assert.equal(f("", "", o), "direct");
+  assert.equal(f("?ref=<b>", "https://m.youtube.com/x", o), "youtube");
+  assert.equal(f("", "https://www.google.co.uk/", o), "search");
+  assert.equal(f("", "https://notgoogle.com.evil.example/", o), "other");
 });

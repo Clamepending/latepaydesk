@@ -30,7 +30,7 @@ HUB = {
          "Yes. There is no account, no trial and no email gate. Use them as often as you like."),
         ("Is my invoice data sent anywhere?",
          "No. The maths and the wording are worked out by JavaScript in your browser tab. The pages "
-         "make no network requests with what you type, set no cookies and run no analytics."),
+         "never send what you type anywhere, set no cookies and run no third-party analytics. The site only counts arrivals, anonymously, by the kind of link they came from."),
         ("How do the tools pick friendly, firm or final?",
          "They use the same tone ladder as the free Late Pay Desk CLI: how late the invoice is, how many "
          "reminders you have already sent, and whether the client missed a date they promised."),

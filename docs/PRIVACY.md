@@ -67,6 +67,8 @@ The free tools run in your browser; what you type is not sent to us. The calcula
 
 The site sets no cookies and runs no third-party analytics or scripts.
 
+**Counting arrivals.** When you arrive from outside the site, the page sends us one anonymous event with the page you landed on and where the visit came from: the short tag in the link you followed (for example `yt-gary-apc1`), or just "direct", "youtube", "search", "ai" or "other". We add one to that day's total. We do not receive the full address of the page you came from, and no IP address, visitor id or anything you typed is stored with the count.
+
 **Planned Pro plans and the price test.** The home page and the free tools page show three planned plans for a hosted Late Pay Desk Pro. We are testing which prices make sense, so each browser is shown one of three price groups (A, B or C), picked at random on your first visit. To show you the same prices next time, the site saves that one letter in your browser's local storage under the name `lpd_price_arm`. It is not a cookie, it is never sent with page requests, and you can clear it with your browser's site data. Pro is not on sale: clicking a plan's button never asks for payment or card details. It says that Pro is not available yet and opens the waitlist questions.
 
 To count how the price groups compare, the page sends us anonymous events: that the plans were shown (with your price group) and which plan's button was clicked (with your price group and the plan). We store only the event name, the price group, the plan and the day. No email address, IP address, visitor id or anything you typed is sent with them. To avoid counting a reload twice, the page notes in your browser's session storage that an event was already sent; that note disappears when you close the tab. The abuse limit described above applies to these events too.
@@ -109,6 +111,7 @@ We do not sell personal information.
 - **Local tool:** as long as you keep the files. Deleting the database file and `usage.json` removes everything. (`latepaydesk where` shows the location.)
 - **Waitlist:** see section 5.
 - **Opt-in pings:** 12 months after they are received, or sooner if you ask.
+- **Arrival counts:** daily totals that identify nobody; we may keep them.
 - **Price-test events:** they identify nobody; we delete them within 12 months, once the test is over.
 
 ## 9. Security
