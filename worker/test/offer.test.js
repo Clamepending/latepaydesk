@@ -304,3 +304,11 @@ test("visitSource: tag first, then a coarse referrer kind, and nothing for moves
   assert.equal(f("", "https://www.google.co.uk/", o), "search");
   assert.equal(f("", "https://notgoogle.com.evil.example/", o), "other");
 });
+
+test("engaged is counted apart from visits", async () => {
+  const post = (name) => call(req("/api/event", { method: "POST", body: { name, source: "direct", page: "/" } }));
+  await post("visit"); await post("visit"); await post("engaged");
+  assert.equal((await visitReport(env.DB)).total, 2);
+  assert.equal((await visitReport(env.DB, "engaged")).total, 1);
+  assert.equal((await post("toString")).res.status, 400);
+});

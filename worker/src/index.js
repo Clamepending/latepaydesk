@@ -182,25 +182,26 @@ async function logEvent(env, name, arm, tier, now) {
 }
 
 // Anonymous arrival: {"name":"visit","source":"yt-gary-apc1","page":"/tools/"}. Returns null if malformed.
+const VISIT_TABLES = { visit: "visits", engaged: "engaged" }; // engaged = first tap, key or scroll
 const VISIT_SOURCE_RE = /^[a-z0-9-]{1,40}$/;
 const VISIT_PAGE_RE = /^\/(?!\/)[A-Za-z0-9\/_.-]{0,99}$/;
 export function validVisit(d) {
-  if (!d || Object.keys(d).sort().join(",") !== "name,page,source" || d.name !== "visit") return null;
+  if (!d || Object.keys(d).sort().join(",") !== "name,page,source" || !Object.hasOwn(VISIT_TABLES, d.name)) return null;
   if (typeof d.source !== "string" || !VISIT_SOURCE_RE.test(d.source)) return null;
   if (typeof d.page !== "string" || !VISIT_PAGE_RE.test(d.page)) return null;
-  return { source: d.source, page: d.page };
+  return { table: VISIT_TABLES[d.name], source: d.source, page: d.page };
 }
 
 async function logVisit(env, v, now) {
   await env.DB.prepare(
-    `INSERT INTO visits (day, source, page, n) VALUES (?1, ?2, ?3, 1)
+    `INSERT INTO ${v.table} (day, source, page, n) VALUES (?1, ?2, ?3, 1)
      ON CONFLICT (day, source, page) DO UPDATE SET n = n + 1`
   ).bind(new Date(now).toISOString().slice(0, 10), v.source, v.page).run();
 }
 
 // Arrivals for /api/count.
-export async function visitReport(DB) {
-  const rows = (await DB.prepare("SELECT day, source, page, n FROM visits ORDER BY day, source, page").all()).results || [];
+export async function visitReport(DB, table = "visits") {
+  const rows = (await DB.prepare("SELECT day, source, page, n FROM " + table + " ORDER BY day, source, page").all()).results || [];
   const sum = (k) => rows.reduce((o, r) => { o[r[k]] = (o[r[k]] || 0) + Number(r.n); return o; }, Object.create(null));
   return { total: rows.reduce((n, r) => n + Number(r.n), 0), by_source: sum("source"), by_page: sum("page"), by_day: sum("day") };
 }
@@ -354,6 +355,7 @@ async function count(req, env, now) {
     },
     offer: await offerReport(env.DB),
     visits: await visitReport(env.DB),
+    engaged: await visitReport(env.DB, "engaged"),
   });
 }
 

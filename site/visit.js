@@ -1,5 +1,5 @@
 /* Anonymous arrival count: which link or kind of site a visit came from, and the page it landed on.
- * One request per arrival from outside. No cookie, no storage, no visitor id, and never the full referrer.
+ * One request per arrival from outside, and one more at the first tap, key or scroll. No cookie, no storage, no visitor id, and never the full referrer.
  * Clicks within the site, reloads and automated browsers are not counted. */
 (function () {
   "use strict";
@@ -29,7 +29,18 @@
     var source = visitSource(location.search, document.referrer, location.origin);
     if (!source) return;
     var page = location.pathname.replace(/\/index\.html$/, "/");
-    fetch("/api/event", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "visit", source: source, page: page }), keepalive: true }).catch(function () {});
+    var send = function (name) {
+      fetch("/api/event", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name, source: source, page: page }), keepalive: true }).catch(function () {});
+    };
+    send("visit");
+    // Link scanners load pages too. A person taps, types or scrolls: count that once, separately.
+    var kinds = ["pointerdown", "keydown", "wheel", "touchstart"];
+    var once = function (e) {
+      if (!e.isTrusted) return;
+      kinds.forEach(function (k) { removeEventListener(k, once, true); });
+      send("engaged");
+    };
+    kinds.forEach(function (k) { addEventListener(k, once, { capture: true, passive: true }); });
   } catch (e) {}
 })();
