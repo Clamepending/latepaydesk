@@ -1156,7 +1156,7 @@ def main() -> None:
     TPL_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / "_src" / "site.css", TPL_DIR / "site.css")
     written = []
-    for name in ("offer.js", "offer.css"):
+    for name in ("offer.js", "offer.css", "hero.js"):
         shutil.copyfile(HERE / "_src" / name, OUT / name)
         written.append(OUT / name)
     for p in content.PAGES:

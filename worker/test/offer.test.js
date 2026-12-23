@@ -312,3 +312,19 @@ test("engaged is counted apart from visits", async () => {
   assert.equal((await visitReport(env.DB, "engaged")).total, 1);
   assert.equal((await post("toString")).res.status, 400);
 });
+
+test("tool_use is counted apart from visits", async () => {
+  const r = await call(req("/api/event", { method: "POST", body: { name: "tool_use", source: "internal", page: "/" } }));
+  assert.equal(r.res.status, 200);
+  assert.equal((await visitReport(env.DB, "tool_use")).total, 1);
+  assert.equal((await visitReport(env.DB)).total, 0);
+});
+
+test("home page: the reminder comes before the waitlist, and works from local scripts only", () => {
+  const home = readFileSync(join(ROOT, "site", "index.html"), "utf8");
+  assert.ok(home.indexOf('id="hero-copy"') > 0 && home.indexOf('id="hero-copy"') < home.indexOf(">Join the waitlist</a>\n        <a href=\"#cli\""));
+  assert.ok(home.indexOf('src="/tools/tools.js"') < home.indexOf('src="/hero.js"'));
+  const js = readFileSync(join(ROOT, "site", "hero.js"), "utf8");
+  for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g)) assert.ok(home.includes(`id="${id}"`), id);
+  assert.doesNotMatch(js, /fetch|localStorage|innerHTML/);
+});

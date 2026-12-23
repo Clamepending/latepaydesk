@@ -184,7 +184,7 @@ async function logEvent(env, name, arm, tier, now) {
 }
 
 // Anonymous arrival: {"name":"visit","source":"yt-gary-apc1","page":"/tools/"}. Returns null if malformed.
-const VISIT_TABLES = { visit: "visits", engaged: "engaged" }; // engaged = first tap, key or scroll
+const VISIT_TABLES = { visit: "visits", engaged: "engaged", tool_use: "tool_use" }; // engaged = first tap, key or scroll
 const VISIT_SOURCE_RE = /^[a-z0-9-]{1,40}$/;
 const VISIT_PAGE_RE = /^\/(?!\/)[A-Za-z0-9\/_.-]{0,99}$/;
 export function validVisit(d) {
@@ -363,6 +363,7 @@ async function count(req, env, now) {
     offer: await offerReport(env.DB),
     visits: await visitReport(env.DB),
     engaged: await visitReport(env.DB, "engaged"),
+    tool_use: await visitReport(env.DB, "tool_use"),
     card: await cardReport(env.DB),
   });
 }

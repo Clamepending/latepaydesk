@@ -27,12 +27,19 @@
     var nav = performance.getEntriesByType("navigation")[0];
     if (navigator.webdriver || (nav && nav.type !== "navigate")) return;
     var source = visitSource(location.search, document.referrer, location.origin);
-    if (!source) return;
     var page = location.pathname.replace(/\/index\.html$/, "/");
     var send = function (name) {
       fetch("/api/event", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name, source: source, page: page }), keepalive: true }).catch(function () {});
     };
+    // A tool actually used: the first copy or download button on a page. Counts moves inside the site too.
+    var used = false;
+    addEventListener("click", function (e) {
+      var b = e.isTrusted && !used && e.target.closest ? e.target.closest(".copy") : null;
+      if (!b || b.id === "share-copy") return;
+      used = true; source = source || "internal"; send("tool_use");
+    }, true);
+    if (!source) return;
     send("visit");
     // Link scanners load pages too. A person taps, types or scrolls: count that once, separately.
     var kinds = ["pointerdown", "keydown", "wheel", "touchstart"];

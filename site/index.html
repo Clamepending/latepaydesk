@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Late Pay Desk: follow-up memory for unpaid invoices</title>
-<meta name="description" content="For freelancers who invoice without QuickBooks or Xero. Track who owes you, what they promised, and which reminder to send next. Your data stays on your computer. It never sends email.">
+<title>Client Paying Late? Free Reminder Email to Copy | Late Pay Desk</title>
+<meta name="description" content="Tap how late the invoice is and copy a polite, firm or final reminder email. Free, no signup, and nothing you type leaves your browser. For freelancers.">
 <link rel="canonical" href="https://latepaydesk.vibe-research.net/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Late Pay Desk">
-<meta property="og:title" content="Late Pay Desk: follow-up memory for unpaid invoices">
-<meta property="og:description" content="Track who owes you, what they promised, and which reminder to send next. Local only. Never sends email.">
+<meta property="og:title" content="Client paying late? Here's the email to send.">
+<meta property="og:description" content="Tap how late it is and copy the reminder. Free, no signup, nothing leaves your browser.">
 <meta property="og:url" content="https://latepaydesk.vibe-research.net/">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/offer.css">
@@ -69,6 +69,23 @@
   }
   .btn:hover { background: var(--carbon); }
   .quiet { color: var(--ink-soft); font-size: 15px; }
+
+  .hero.hero-2 { padding: 0; }
+  .chips { border: 0; margin: 0 0 18px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+  .chips label { cursor: pointer; }
+  .chips input { position: absolute; opacity: 0; }
+  .chips span { display: block; padding: 11px 15px; border: 2px solid var(--ink); border-radius: 3px; background: var(--white); font: 600 16px/1.1 var(--sans); }
+  .chips input:checked + span { background: var(--ink); color: var(--white); }
+  .chips input:focus-visible + span { outline: 3px solid var(--carbon); outline-offset: 2px; }
+  .hero-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .hero-fields label { font-size: 14px; font-weight: 600; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero-fields input, .hero-fields select { width: 100%; margin-top: 5px; padding: 10px; font: 16px/1.2 var(--sans); color: var(--ink); background: var(--white); border: 2px solid var(--ink); border-radius: 3px; }
+  .slip.mail { transform: none; padding-bottom: 20px; }
+  .mail .tone { font-weight: 700; text-transform: capitalize; color: var(--stamp); }
+  .mail .subj { font: 700 17px/1.3 var(--slab); margin: 0 0 10px; }
+  .mail-body { white-space: pre-line; font-size: 15px; line-height: 1.5; border-top: 1px solid rgba(30,42,74,.22); padding: 12px 0; margin-bottom: 12px; }
+  .mail-next { font-size: 15px; margin: 16px 0 0; }
 
   /* The slip: the memorable element */
   .slip {
@@ -139,7 +156,9 @@
 
   @media (max-width: 820px) {
     .hero, .problem, .cli { grid-template-columns: 1fr; gap: 32px; }
-    .hero { padding: 32px 0 56px; }
+    .hero { padding: 24px 0 48px; gap: 22px; }
+    .hero .lede { font-size: 17px; margin-bottom: 18px; }
+    h1 { margin-bottom: 12px; }
     .slip { transform: none; }
     .line p { max-width: none; }
     .stamp { position: static; display: inline-block; margin-top: 10px; }
@@ -157,8 +176,44 @@
 
   <div class="hero">
     <div>
-      <h1>Ask Claude who owes you money.</h1>
-      <p class="lede measure">Late Pay Desk remembers every unpaid invoice, every reminder you sent, and every "I'll pay Friday." Each morning it tells you who to chase and drafts the right email. Built for freelancers who invoice from Word, PDF, Google Docs or payment links, without QuickBooks or Xero.</p>
+      <h1>Client paying late? Here's the email to send.</h1>
+      <p class="lede measure">Tap how late it is, check the due date, and copy the reminder. Free, no signup, and what you type stays in your browser.</p>
+      <form id="hero-form" hidden>
+        <fieldset class="chips"><legend>How late is it?</legend>
+          <label><input type="radio" name="late" value="4"><span>A few days</span></label>
+          <label><input type="radio" name="late" value="14" checked><span>2 weeks</span></label>
+          <label><input type="radio" name="late" value="31"><span>A month</span></label>
+          <label><input type="radio" name="late" value="61"><span>2 months</span></label>
+        </fieldset>
+        <div class="hero-fields">
+          <label>Amount ($)<input id="hero-amount" inputmode="decimal" autocomplete="off" placeholder="1,200"></label>
+          <label>Exact due date<input id="hero-due" type="date"></label>
+          <label>Client's first name<input id="hero-client" maxlength="60" autocomplete="off" placeholder="Optional"></label>
+          <label>Reminders already sent<select id="hero-sent"><option value="0">None yet</option><option value="1">One</option><option value="2">Two or more</option></select></label>
+        </div>
+      </form>
+      <noscript><p><a class="btn" href="templates/">Get a free reminder email</a></p></noscript>
+    </div>
+
+    <div class="slip mail" id="hero-email" hidden>
+      <p class="sub">Your reminder <span class="tone" id="hero-tone"></span></p>
+      <p class="subj" id="hero-subject"></p>
+      <div class="mail-body" id="hero-body" tabindex="0" role="region" aria-label="Reminder email"></div>
+      <div class="cta-row">
+        <button type="button" class="btn copy" id="hero-copy">Copy this email</button>
+        <a class="copy" id="hero-mail" href="mailto:">Open in my email app</a>
+      </div>
+      <p class="mail-next" id="hero-next" hidden><strong>Next job:</strong> <a href="tools/before-i-start/?ref=hero-next">send the client these five quick questions first</a>, so the invoice doesn't get stuck. Need other dates or currencies? <a href="tools/payment-reminder-generator/?ref=hero-next">Use the full generator</a>.</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section aria-labelledby="ask-h">
+  <div class="hero hero-2">
+    <div>
+      <h2 class="h" id="ask-h">Or ask Claude who owes you money.</h2>
+      <p class="measure">Late Pay Desk remembers every unpaid invoice, every reminder you sent, and every "I'll pay Friday." Each morning it tells you who to chase and drafts the right email. Built for freelancers who invoice from Word, PDF, Google Docs or payment links, without QuickBooks or Xero.</p>
       <div class="cta-row">
         <a class="btn" href="#waitlist">Join the waitlist</a>
         <a href="#cli">Or try the free CLI</a>
@@ -185,6 +240,7 @@
       </div>
     </div>
   </div>
+  </section>
 </div>
 
 <div class="wrap">
@@ -419,6 +475,8 @@ latepaydesk digest</pre>
   </footer>
 </div>
 
+<script src="/tools/tools.js"></script>
+<script src="/hero.js"></script>
 <script src="/offer.js"></script>
 <script src="/visit.js" defer></script>
 </body>

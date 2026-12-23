@@ -149,14 +149,23 @@
       });
       offer.querySelectorAll(".per").forEach(function (el) { el.hidden = false; });
       var seen = false;
+      // Crawlers render the whole page at once, so being on screen is not enough: wait for a tap, key or scroll too.
+      var touched = false, onScreen = false, kinds = ["pointerdown", "keydown", "wheel", "touchstart"];
       var markSeen = function () { if (!seen) { seen = true; log("offer_view"); } };
+      var touch = function (e) {
+        if (e && e.isTrusted === false) return;
+        touched = true;
+        if (win.removeEventListener) kinds.forEach(function (k) { win.removeEventListener(k, touch, true); });
+        if (onScreen) markSeen();
+      };
+      if (win.addEventListener) kinds.forEach(function (k) { win.addEventListener(k, touch, true); });
       if ("IntersectionObserver" in win) {
         var io = new win.IntersectionObserver(function (entries) {
-          entries.forEach(function (en) { if (en.isIntersecting) { markSeen(); io.disconnect(); } });
+          entries.forEach(function (en) { if (en.isIntersecting) { onScreen = true; if (touched) markSeen(); io.disconnect(); } });
         }, { threshold: 0.25 });
         io.observe(offer.querySelector(".tiers") || offer);
       } else {
-        markSeen();
+        onScreen = true;
       }
       offer.querySelectorAll("[data-tier-btn]").forEach(function (btn) {
         btn.addEventListener("click", function (e) {
